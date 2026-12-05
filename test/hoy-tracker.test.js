@@ -42,3 +42,41 @@ test('tracker: aprende antelación de lo planificado y propone lo que faltó', a
   const pag = await (await handle(new Request('https://x/hoy-interesa/tracker'))).text();
   assert.match(pag, /behobia/); assert.match(pag, /pauta\/nuevo\?fecha=2026-12-11/);
 });
+
+import { pascua, fechaYPrecision, citasEntre, CITAS } from '../src/hoy/recurrentes.js';
+
+test('citas no deportivas: reglas de fecha', () => {
+  assert.equal(pascua(2026), '2026-04-05');
+  assert.equal(pascua(2027), '2027-03-28');
+  const c = (t) => CITAS.find((x) => x.tema === t);
+  assert.equal(fechaYPrecision(c('Black Friday'), 2026).fecha, '2026-11-27');
+  assert.equal(fechaYPrecision(c('Cambio de hora (horario de invierno)'), 2026).fecha, '2026-10-25');
+  assert.equal(fechaYPrecision(c('Día de la Madre'), 2026).fecha, '2026-05-03');
+  assert.deepEqual(fechaYPrecision(c('Premios Óscar: gala'), 2027), { fecha: '2027-03-14', aprox: false });
+  assert.equal(fechaYPrecision(c('Premios Goya: gala'), 2027).aprox, true);
+  const e = citasEntre('2027-05-01', '2027-05-31').filter((x) => /Eurovisión/.test(x.tema));
+  assert.ok(e[0].tema.includes('semifinales') && e[0].fecha < e[1].fecha);
+});
+
+test('Anticipar: citas no deportivas, con lo ya planificado marcado', async () => {
+  const NOW = Date.parse('2026-12-05T10:00:00Z');
+  const pautaStore = memoryStore();
+  await pautaStore.set('meses', ['2026-12']);
+  await pautaStore.set('mes:2026-12', [{ id: 'l', fecha: '2026-12-22', tema: 'Sorteo Lotería de Navidad', inicio: '08:30' }]);
+  await pautaStore.set('historico_cargado', true);
+  const store = memoryStore();
+  const lectores = { trends: async () => [], organico: async () => [], marfeel: async () => [], x: async () => [], sitemap: async () => [] };
+  const { handle } = createHoyHandler({ store, pautaStore, now: () => NOW, lectores });
+  const r = await (await handle(new Request('https://x/api/hoy-interesa/anticipar?dias=30'))).json();
+  const lot = r.citas.find((c) => c.tema === 'Lotería de Navidad');
+  assert.equal(lot.planificado.id, 'l');
+  const campanadas = r.citas.find((c) => c.tema === 'Campanadas de Nochevieja');
+  assert.equal(campanadas.planificado, null);
+  assert.ok(!r.citas.some((c) => c.tema === 'Premios Óscar: gala')); // aún lejos
+  const pag = await (await handle(new Request('https://x/hoy-interesa/anticipar?dias=30'))).text();
+  assert.match(pag, /Citas no deportivas/); assert.match(pag, /Campanadas/);
+  // Tracker: lo no deportivo con fecha también se propone
+  const csv = 'fecha,term,trafico,category,entity_kind\n2026-05-14,eurovision 2026,200000,Entertainment,\n2026-05-16,eurovision 2026,500000,Entertainment,\n2026-06-02,muere actor famoso,200000,Entertainment,';
+  const t = await (await handle(new Request('https://x/api/hoy-interesa/tracker', { method: 'POST', body: new URLSearchParams({ datos: csv }) }))).json();
+  assert.deepEqual(t.propuestas.map((p) => [p.tema, p.ambito, p.proxima]), [['eurovision 2026', 'otros', '2027-05-16']]);
+});

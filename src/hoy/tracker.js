@@ -6,7 +6,8 @@
  *  - cada tema se agrupa en «episodios» (días seguidos en tendencia, huecos de hasta 4 días);
  *  - si el episodio corresponde a un directo de la pauta, se aprende cuántos días antes empezó
  *    a ser tendencia (alimenta «fue tendencia N días antes» de Anticipar);
- *  - si es un evento deportivo que NO estaba en la pauta, se propone para la del año que viene.
+ *  - si es un evento deportivo, o una cita no deportiva con fecha (fiestas, sorteos, galas…), que NO
+ *    estaba en la pauta, se propone para la del año que viene.
  */
 import { norm, parseTable } from '../pauta.js';
 import { sumarDias } from '../planificacion/modelo.js';
@@ -69,6 +70,9 @@ export function episodios(filas) {
   return out.sort((a, b) => a.primera.localeCompare(b.primera));
 }
 
+// Citas no deportivas con fecha (para que no entre cualquier noticia del día)
+const PISTA_OTROS = /\b(dia (de|del|de la|internacional)|noche de|loteria|sorteo|gordo|nino|rebajas|black friday|cyber monday|prime day|cambio de hora|semana santa|carnaval|fallas|feria|san fermin|chupinazo|halloween|navidad|nochevieja|nochebuena|campanadas|reyes|cabalgata|eurovision|benidorm fest|goya|oscars?|grammy|emmy|premios|gala|festival|met gala|selectividad|pau|ebau|renta|puente|san valentin|san juan|sant jordi|san isidro|perseidas|eclipse|superluna|orgullo|tomatina|discurso|wrapped|mwc|mobile world|nobel|princesa de asturias|desfile|hispanidad|inocentes|ano nuevo chino|ramadan|vuelta al cole)\b/;
+const esCita = (e) => /event/i.test(e.tipo) || PISTA_OTROS.test(norm(e.term));
 const esDeportivo = (e) => /sport|deporte/i.test(e.categoria) || (/event/i.test(e.tipo) && PISTA.test(norm(e.term))) || (!e.categoria && PISTA.test(norm(e.term)));
 
 /**
@@ -99,10 +103,11 @@ export async function analizarTracker(filas, pauta, { hoy } = {}) {
       aprendidas[k] = a;
       continue;
     }
-    if (!esDeportivo(ep) || ep.trafico < 2000) continue;
+    const ambito = esDeportivo(ep) ? 'deporte' : esCita(ep) ? 'otros' : null;
+    if (!ambito || ep.trafico < (ambito === 'deporte' ? 2000 : 5000)) continue;
     // No estaba en la pauta: propuesta para el año que viene (misma fecha del pico)
     const k = claveEvento(ep.term)?.clave || `tema:${fichas(ep.term).join(' ')}`;
-    const p = propuestas.get(k) || { clave: k, tema: ep.term, episodios: [], trafico: 0 };
+    const p = propuestas.get(k) || { clave: k, tema: ep.term, ambito, episodios: [], trafico: 0 };
     p.episodios.push({ primera: ep.primera, pico: ep.pico, ultima: ep.ultima, trafico: ep.trafico });
     if (ep.trafico > p.trafico) { p.trafico = ep.trafico; p.tema = ep.term; p.pico = ep.pico; p.primera = ep.primera; }
     propuestas.set(k, p);
