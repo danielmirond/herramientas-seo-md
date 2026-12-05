@@ -92,6 +92,11 @@ code{background:var(--chip);padding:1px 5px;border-radius:3px;font-size:12.5px}
 .sel input[type=text]{width:100%;min-height:0;padding:4px 7px;font-size:14px}
 .fuentes{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
 .fuentes .ko{color:var(--neg)}
+.fut{font-size:11.5px;font-weight:600;color:#8a4b0c;background:#fdf1e3;padding:1px 7px;border-radius:3px}
+@media (prefers-color-scheme: dark){.fut{background:#3a2a14;color:#f1c68a}}
+.piezas{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px;font-size:13px}
+.piezas a{color:var(--fg)}.f.md-f{background:#e3f4ea;color:#17603a}
+@media (prefers-color-scheme: dark){.f.md-f{background:#163424;color:#9ad8b3}}
 .copiar{width:100%;font-family:var(--font-b);font-size:14px}
 
 .wrap{max-width:1180px}
@@ -115,6 +120,7 @@ table.t td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 <label>Días <select name="dias" onchange="this.form.submit()"><option>7</option><option>14</option><option>30</option><option selected>60</option></select></label>
 <input type="hidden" name="dia" value="2026-12-05"><noscript><button>Ver</button></noscript></form>
 
+<section class="panel"><h2>Ya es tendencia <span class="sub">temas que suben hoy y son de un directo que llega</span></h2><table class="t"><thead><tr><th>Evento</th><th>Cuándo</th><th>Se ve desde</th><th>Fuentes</th></tr></thead><tbody><tr><td><b>Sorteo Lotería Navidad</b><div class="anos">Lotería de Navidad</div></td><td>mar, 22 dic<div class="anos">dentro de 17 días</div></td><td>sáb, 5 dic<div class="anos">17 días antes · máx. 50 puntos</div></td><td class="anos">Google Trends</td></tr></tbody></table></section>
 <section class="panel"><h2>Vuelve en estas fechas <span class="sub">37 eventos · 37 sin planificar</span></h2>
 <table class="t"><thead><tr><th>Evento (años en la pauta)</th><th>Este año</th><th>Cuándo interesa</th><th></th></tr></thead><tbody><tr>
     <td><b>Supercopa de España | Final</b><div class="anos">Evento · 2023, 2025, 2026 · último: dom, 11 ene 2026</div></td>

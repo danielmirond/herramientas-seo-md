@@ -79,7 +79,7 @@ const fechaDelDia = (y, n) => new Date(Date.UTC(y, 0, 1) + (bisiesto(y) && n >= 
  * @param pauta    instancia de Pauta (lee por rangos de fechas)
  * @param leerDia  (dia) -> { foto, sel } del histórico de «Hoy interesa»
  */
-export async function anticipar({ pauta, leerDia, dia, dias = 14, años = 4, momentoSC = null }) {
+export async function anticipar({ pauta, leerDia, dia, dias = 14, años = 4, momentoSC = null, tendencias = {} }) {
   const fin = sumarDias(dia, dias);
   const actuales = await pauta.leer(dia, fin);
   const clavesActuales = new Map();
@@ -136,6 +136,13 @@ export async function anticipar({ pauta, leerDia, dia, dias = 14, años = 4, mom
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || b.puntos - a.puntos);
 
   const top = [...eventos, ...partidos];
+  // Lo aprendido de otros años: cuántos días antes del evento empezó a ser tendencia
+  const regs = Object.values(tendencias);
+  for (const r of top) {
+    const prev = regs.filter((e) => e.clave === r.clave && e.fecha_evento < dia).sort((a, b) => b.fecha_evento.localeCompare(a.fecha_evento))[0];
+    if (prev) r.tendencia = { fecha_evento: prev.fecha_evento, primera: prev.primera, dias_antes: Math.round((Date.parse(prev.fecha_evento) - Date.parse(prev.primera)) / 864e5) };
+  }
+  const ya = regs.filter((e) => e.fecha_evento >= dia && e.ultima >= sumarDias(dia, -2)).sort((a, b) => a.fecha_evento.localeCompare(b.fecha_evento));
   // Cuándo empezó a interesar el año pasado (Search Console): se calcula para los 25 primeros
   if (momentoSC) {
     await Promise.all(top.slice(0, 25).map(async (r) => {
@@ -145,7 +152,7 @@ export async function anticipar({ pauta, leerDia, dia, dias = 14, años = 4, mom
       if (m) r.sc = { ...m, referencia: ej.fecha, publicar_antes: sumarDias(r.planificado?.fecha || r.esperado, -Math.max(1, m.dias_antes_evento)) };
     }));
   }
-  return { dia, hasta: fin, recurrentes: top, eventos, partidos, proximos, pasado: pasado.sort((a, b) => b.fecha.localeCompare(a.fecha)) };
+  return { dia, hasta: fin, recurrentes: top, eventos, partidos, ya, proximos, pasado: pasado.sort((a, b) => b.fecha.localeCompare(a.fecha)) };
 }
 
 /** Palabras con las que buscar el evento en Search Console. */

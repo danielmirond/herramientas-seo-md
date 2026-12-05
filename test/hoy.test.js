@@ -36,7 +36,7 @@ test('pestaña Hoy interesa: junta calendario + Trends + orgánico, elegir, orde
   const { handle } = createHoyHandler({ store, pautaStore, now: () => NOW, lectores: {
     trends: async () => ({ items: parseTrendsRss(RSS), error: null }),
     organico: async () => ({ items: [{ consulta: 'barça celta', clics: 4000, previo: 500, crecimiento: 8, url: 'https://www.mundodeportivo.com/futbol/x.html' }, { consulta: 'antonelli novia', clics: 900, previo: 0, crecimiento: null, url: null }], error: null }),
-    marfeel: async () => ({ items: [], error: null, desactivada: 'Falta MARFEEL_ENDPOINT' }),
+    marfeel: async () => ({ items: [], error: null, desactivada: 'Falta MARFEEL_ENDPOINT' }), x: async () => ({ items: [] }), sitemap: async () => ({ items: [] }),
   } });
   const get = async (p) => handle(new Request(`https://x${p}`));
   const api = await (await get('/api/hoy-interesa')).json();
@@ -90,7 +90,7 @@ test('selección de hoy: cada tema lleva su URL de MD (sugerida, editable y en l
   const store = memoryStore(); const pautaStore = memoryStore();
   const lectores = {
     trends: async () => ({ items: parseTrendsRss(RSS), error: null }),
-    organico: async () => ({ items: [] }), marfeel: async () => ({ items: [] }), x: async () => ({ items: [] }),
+    organico: async () => ({ items: [] }), marfeel: async () => ({ items: [] }), x: async () => ({ items: [] }), sitemap: async () => ({ items: [] }),
   };
   const { handle } = createHoyHandler({ store, pautaStore, now: () => Date.parse('2026-12-05T16:00:00Z'), lectores });
   const post = (b) => handle(new Request('http://x/hoy-interesa/seleccion', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ dia: '2026-12-05', ...b }).toString() }));
@@ -110,4 +110,29 @@ test('selección de hoy: cada tema lleva su URL de MD (sugerida, editable y en l
   await post({ accion: 'url', i: '1', url: 'https://www.mundodeportivo.com/loteria.html' });
   sel = await store.get('dia:2026-12-05');
   assert.equal(sel.elegidos[1].url, 'https://www.mundodeportivo.com/loteria.html');
+});
+
+test('sitemap de MD: ¿hay pieza? (robots.txt → sitemap de noticias, partidos con los dos equipos)', async () => {
+  const { leerSitemapMD, parseSitemapNoticias } = await import('../src/hoy/fuentes.js');
+  const NEWS = `<?xml version="1.0"?><urlset xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
+<url><loc>https://www.mundodeportivo.com/futbol/fc-barcelona/20261205/1/barca-celta-directo.html</loc><news:news><news:publication_date>2026-12-05T15:00:00+01:00</news:publication_date><news:title><![CDATA[Barça - Celta, en directo | LaLiga]]></news:title></news:news></url>
+<url><loc>https://www.mundodeportivo.com/futbol/celta/20261205/2/celta-giraldez-rueda.html</loc><news:news><news:publication_date>2026-12-05T12:00:00+01:00</news:publication_date><news:title>Giráldez: «El Celta va a competir»</news:title></news:news></url>
+<url><loc>https://www.mundodeportivo.com/motor/f1/20261205/3/kimi-antonelli-pole-abu-dhabi.html</loc><news:news><news:publication_date>2026-12-05T16:10:00+01:00</news:publication_date><news:title>Antonelli se lleva la pole en Abu Dhabi</news:title></news:news></url>
+<url><loc>https://www.mundodeportivo.com/futbol/20261201/9/vieja.html</loc><news:news><news:publication_date>2026-12-01T10:00:00+01:00</news:publication_date><news:title>Barça Celta vieja</news:title></news:news></url>
+</urlset>`;
+  const pedidos = [];
+  const fetchImpl = async (u) => { pedidos.push(u); return new Response(u.endsWith('robots.txt') ? 'User-agent: *\nSitemap: https://www.mundodeportivo.com/sitemap.xml\nSitemap: https://www.mundodeportivo.com/sitemap-news.xml' : NEWS); };
+  const r = await leerSitemapMD({ env: {}, fetchImpl, ahora: Date.parse('2026-12-05T16:00:00Z') });
+  assert.deepEqual(pedidos, ['https://www.mundodeportivo.com/robots.txt', 'https://www.mundodeportivo.com/sitemap-news.xml']);
+  assert.equal(r.items.length, 3); // la del día 1 queda fuera (48 h)
+  assert.equal(parseSitemapNoticias('<sitemapindex><sitemap><loc>https://a/x.xml</loc></sitemap></sitemapindex>').hijos[0], 'https://a/x.xml');
+
+  const P = r.items;
+  assert.equal(C.buscarPiezas(P, 'Barcelona - Celta')[0].url, P.find((p) => /barca-celta/.test(p.url)).url);
+  assert.equal(C.buscarPiezas(P, 'Celta - Valencia').length, 0); // nombrar solo a uno no vale
+  assert.equal(C.buscarPiezas(P, 'Kimi Antonelli').length, 1);
+  assert.equal(C.buscarPiezas(P, 'Aemet nieve').length, 0);
+  const [c] = C.conPiezas([{ etiqueta: 'Kimi Antonelli', fuentes: ['trends'], md: false, url: null }], P);
+  assert.equal(c.md, true);
+  assert.match(c.url, /antonelli-pole/);
 });

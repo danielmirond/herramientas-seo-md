@@ -142,6 +142,55 @@ export function combinar(señales, { descartados = [] } = {}) {
   }).filter((c) => !fuera.has(norm(c.etiqueta))).sort((a, b) => b.puntos - a.puntos);
 }
 
+/* ------------------------- Tendencias que apuntan al futuro ------------------------- */
+
+/**
+ * Si un candidato que no viene del calendario de hoy habla de un directo futuro de la pauta
+ * (p. ej. «Lotería de Navidad» el 5 de diciembre), devuelve ese evento: el más cercano.
+ * @param futuros  señales de candidatosCalendario() de los próximos días, con `fecha`
+ */
+export function eventoFuturo(c, futuros) {
+  if (c.fuentes.includes('calendario')) return null;
+  const tf = [...new Set(c.señales.flatMap((s) => fichas(s.etiqueta)))];
+  const ce = fichas(c.etiqueta);
+  const ok = futuros.filter((f) => {
+    // Partido: tiene que nombrar a los dos equipos
+    if (f.lados) return f.lados.every((l) => l.some((w) => tf.includes(w)));
+    const ef = fichas(f.etiqueta);
+    // Evento: todas sus palabras, o el tema entero (2+ palabras) está dentro del evento
+    return ef.length > 0 && (ef.every((w) => tf.includes(w)) || (ce.length >= 2 && ce.every((w) => ef.includes(w))));
+  });
+  return ok.sort((a, b) => a.fecha.localeCompare(b.fecha))[0] || null;
+}
+
+/* --------------------------- ¿MD ya tiene pieza? (sitemap) --------------------------- */
+
+const fichasPieza = (p) => (p._f ||= fichas(`${p.titulo} ${p.claves || ''} ${decodeURIComponent(String(p.url).split('/').pop() || '').replace(/[-_.]/g, ' ')}`));
+
+/**
+ * Piezas de MD que hablan de un tema. Partido («Barcelona - Celta»): tiene que nombrar a los
+ * dos equipos; resto: todas las palabras del tema (máx. las 3 primeras). Las más recientes primero.
+ */
+export function buscarPiezas(piezas, tema, max = 3) {
+  const t = String(tema).split('·')[0];
+  const lados = t.split(/\s+[-–]\s+/).map(fichas).filter((l) => l.length);
+  const ws = fichas(t).slice(0, 3);
+  if (!ws.length) return [];
+  const ok = lados.length === 2
+    ? (fp) => lados.every((l) => l.some((w) => fp.includes(w)))
+    : (fp) => ws.every((w) => fp.includes(w));
+  return piezas.filter((p) => ok(fichasPieza(p))).slice(0, max).map(({ _f, ...p }) => p);
+}
+
+/** Añade a cada candidato las piezas de MD del sitemap; si las hay, MD «ya lo tiene». */
+export function conPiezas(candidatos, piezas) {
+  if (!piezas?.length) return candidatos;
+  return candidatos.map((c) => {
+    const ps = buscarPiezas(piezas, c.etiqueta);
+    return ps.length ? { ...c, piezas: ps, md: true, url: c.url || ps[0].url } : c;
+  });
+}
+
 /** Texto para pegar en Teams / el CMS: un tema por línea con su URL. */
 export const textoSeleccion = (sel) => sel.map((s) => `${s.etiqueta} — ${s.url || 'FALTA URL'}`).join('\n');
 /** HTML del bloque «Hoy interesa» (enlaces). */

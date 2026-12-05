@@ -9,6 +9,7 @@
  *   MARFEEL_ENDPOINT        endpoint JSON con lo más visto ahora (Compass / Data API)
  *   MARFEEL_HEADERS         cabeceras en JSON, p. ej. {"Authorization":"Bearer …"}
  *   MARFEEL_ITEMS_PATH, MARFEEL_URL_FIELD, MARFEEL_TITLE_FIELD, MARFEEL_PV_FIELD  rutas de los campos
+ *   HOY_SITEMAPS            sitemaps de noticias de MD (por comas). Si no, los «Sitemap:» con «news» del robots.txt
  *   X_BEARER_TOKEN          token de la API de X (tendencias por ubicación: GET /2/trends/by/woeid/:id)
  *   X_WOEID                 ubicación de las tendencias (España: 23424950)
  *   X_TRENDS_URL            alternativa: endpoint JSON propio o de un proveedor con las tendencias de X
@@ -163,4 +164,51 @@ export async function leerX({ env = process.env, fetchImpl = fetch } = {}) {
     if (!res.ok) return { items: [], error: `X: HTTP ${res.status}${res.status === 403 ? ' (¿el plan de la API incluye tendencias?)' : ''}` };
     return { items: parseTendenciasX(await res.json(), { itemsPath: env.X_ITEMS_PATH, nameField: env.X_NAME_FIELD, countField: env.X_COUNT_FIELD }), error: null };
   } catch (e) { return { items: [], error: `X: ${e.message}` }; }
+}
+
+/* --------------------------- Sitemap de noticias de MD --------------------------- */
+
+const MD = 'https://www.mundodeportivo.com';
+const tituloDeSlug = (u) => decodeURIComponent(String(u).split('?')[0].replace(/\/$/, '').split('/').pop() || '').replace(/\.html?$/, '').replace(/[-_]+/g, ' ').trim();
+
+/** Piezas de un sitemap de noticias (o de un índice: devuelve sus hijos en `hijos`). */
+export function parseSitemapNoticias(xml) {
+  const x = String(xml);
+  if (/<sitemapindex/i.test(x)) return { piezas: [], hijos: [...x.matchAll(/<sitemap>[\s\S]*?<loc>\s*(?:<!\[CDATA\[)?([^<\]]+)/g)].map((m) => decode(m[1].trim())) };
+  const piezas = [...x.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(([, u]) => {
+    const url = decode((u.match(/<loc>\s*(?:<!\[CDATA\[)?([^<\]]+)/) || [])[1]?.trim() || '');
+    return {
+      url,
+      titulo: tag(u, 'news:title') || tag(u, 'image:title') || tituloDeSlug(url),
+      fecha: tag(u, 'news:publication_date') || tag(u, 'lastmod') || null,
+      claves: tag(u, 'news:keywords'),
+    };
+  }).filter((p) => p.url);
+  return { piezas, hijos: [] };
+}
+
+/** Lo publicado por MD en las últimas `horas` según sus sitemaps de noticias. */
+export async function leerSitemapMD({ env = process.env, fetchImpl = fetch, horas = 48, ahora = Date.now() } = {}) {
+  try {
+    const get = async (u) => { const r = await fetchImpl(u, { headers: { 'user-agent': UA, accept: 'application/xml,text/xml,text/plain' }, signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`); return r.text(); };
+    let urls = String(env.HOY_SITEMAPS || '').split(',').map((s) => s.trim()).filter(Boolean);
+    if (!urls.length) {
+      const robots = await get(`${MD}/robots.txt`);
+      const todos = [...robots.matchAll(/^sitemap:\s*(\S+)/gim)].map((m) => m[1]);
+      urls = todos.filter((u) => /news|noticias/i.test(u));
+      if (!urls.length) return { items: [], error: 'Sitemap MD: no hay sitemap de noticias en robots.txt (configura HOY_SITEMAPS)' };
+    }
+    const piezas = []; const vistos = new Set();
+    const leer = async (u, nivel) => {
+      if (vistos.has(u) || nivel > 2) return; vistos.add(u);
+      const { piezas: p, hijos } = parseSitemapNoticias(await get(u));
+      piezas.push(...p);
+      for (const h of hijos.slice(0, 4)) await leer(h, nivel + 1);
+    };
+    for (const u of urls.slice(0, 4)) await leer(u, 0);
+    const desde = ahora - horas * 3600e3;
+    const unicas = new Map();
+    for (const p of piezas) { const t = Date.parse(p.fecha); if (!p.fecha || Number.isNaN(t) || t >= desde) unicas.set(p.url, p); }
+    return { items: [...unicas.values()].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).slice(0, 1500), error: null };
+  } catch (e) { return { items: [], error: `Sitemap MD: ${e.message}` }; }
 }
