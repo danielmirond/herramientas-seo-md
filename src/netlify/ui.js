@@ -105,7 +105,7 @@ ${body}
 </div></body></html>`;
 }
 
-const fuentesTxt = (f) => (f?.urls?.length ? `<p class="muted" style="font-size:13px;margin:6px 0 0">Fuentes${f.origen && f.origen !== 'configuración' ? ` (detectadas en ${h(f.origen)})` : ''}: ${f.urls.map((u) => `<a href="${h(u)}" target="_blank" rel="noopener">${h(u.replace(/^https?:\/\/(www\.)?/, ''))}</a>`).join(' · ')}</p>` : '');
+const fuentesTxt = (f) => (f?.urls?.length ? `<p class="muted" style="font-size:13px;margin:6px 0 0">Fuentes${f.origen && f.origen !== 'configuración' ? ` (${h(f.origen)})` : ''}: ${f.urls.map((u) => `<a href="${h(u)}" target="_blank" rel="noopener">${h(u.replace(/^https?:\/\/(www\.)?/, ''))}</a>`).join(' · ')}</p>` : '');
 
 function estadoRevision(st) {
   if (st.cola) {

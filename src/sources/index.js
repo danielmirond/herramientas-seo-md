@@ -13,11 +13,11 @@ export async function fuentesAuto(cfg) {
   const robots = await fetchText(`${base}/robots.txt`, cfg, { accept: 'text/plain' }).catch(() => ({ ok: false }));
   const todos = robots.ok ? [...robots.text.matchAll(/^sitemap:\s*(\S+)/gim)].map((m) => m[1]) : [];
   const news = todos.filter((u) => /news|noticias/i.test(u)).slice(0, 4);
-  if (news.length) return { sitemaps: news.map((url) => ({ url, max_age_hours: 72 })), rss: [], origen: 'robots.txt (sitemap de noticias)' };
+  if (news.length) return { sitemaps: news.map((url) => ({ url, max_age_hours: 72 })), rss: [], origen: 'sitemap de noticias del robots.txt' };
   const home = await fetchText(`${base}/`, cfg).catch(() => ({ ok: false }));
   const feeds = home.ok ? [...home.text.matchAll(/<link[^>]+type=["']application\/(?:rss|atom)\+xml["'][^>]*>/gi)]
     .map((m) => m[0].match(/href=["']([^"']+)["']/i)?.[1]).filter(Boolean).map((u) => new URL(u.replace(/&amp;/g, '&'), `${base}/`).href) : [];
-  if (feeds.length) return { sitemaps: [], rss: [...new Set(feeds)].slice(0, 6).map((url) => ({ url, max_age_hours: 72 })), origen: 'portada (RSS)' };
+  if (feeds.length) return { sitemaps: [], rss: [...new Set(feeds)].slice(0, 6).map((url) => ({ url, max_age_hours: 72 })), origen: 'RSS de la portada' };
   return { sitemaps: [], rss: [], origen: null };
 }
 

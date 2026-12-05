@@ -15,7 +15,7 @@ test('afiliación sin configurar: usa el sitemap de noticias del robots.txt', as
     'https://www.mundodeportivo.com/sitemap-news.xml': `<urlset xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"><url><loc>https://www.mundodeportivo.com/horarios/20261205/1/donde-ver-barca-celta.html</loc><news:news><news:publication_date>${ahora}</news:publication_date></news:news></url></urlset>`,
   }));
   const r = await collectUrls(cfg(), {});
-  assert.equal(r.fuentes.origen, 'robots.txt (sitemap de noticias)');
+  assert.equal(r.fuentes.origen, 'sitemap de noticias del robots.txt');
   assert.deepEqual(r.fuentes.urls, ['https://www.mundodeportivo.com/sitemap-news.xml']);
   assert.equal(r.items.length, 1);
 });
@@ -27,7 +27,7 @@ test('afiliación sin sitemap de noticias: usa los RSS de la portada', async (t)
     'https://www.mundodeportivo.com/rss/home.xml': `<rss><channel><item><link>https://www.mundodeportivo.com/a.html</link><pubDate>${new Date().toUTCString()}</pubDate></item></channel></rss>`,
   }));
   const r = await collectUrls(cfg(), {});
-  assert.equal(r.fuentes.origen, 'portada (RSS)');
+  assert.equal(r.fuentes.origen, 'RSS de la portada');
   assert.deepEqual(r.items.map((i) => i.url), ['https://www.mundodeportivo.com/a.html']);
 });
 
