@@ -147,7 +147,8 @@ export function createPautaHandler({ store: storeOpt, inicioSemana = Number(proc
     }
     if (p === `${P}/nuevo` && req.method === 'GET') {
       const fecha = DIA.test(q.get('fecha') || '') ? q.get('fecha') : M.hoy(now());
-      return page('Añadir directo', UI.formPage({ ev: { fecha, estado: 'pendiente' }, isNew: true, responsables: responsables(await recientes(pz)) }), '/nuevo');
+      const tema = (q.get('tema') || '').slice(0, 120); const notas = (q.get('notas') || '').slice(0, 300);
+      return page('Añadir directo', UI.formPage({ ev: { fecha, estado: 'pendiente', ...(tema ? { tema } : {}), ...(notas ? { notas } : {}) }, isNew: true, responsables: responsables(await recientes(pz)) }), '/nuevo');
     }
     if (p === `${P}/guardar` && req.method === 'POST') {
       const id = form.get('id');

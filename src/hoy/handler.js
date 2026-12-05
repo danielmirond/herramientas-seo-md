@@ -15,6 +15,7 @@ import * as F from './fuentes.js';
 import * as C from './motor.js';
 import { guardarFoto, anticipar, temaDeClave, claveEvento } from './historico.js';
 import { tandaSC, serieSC, momento, momentoAlrededor } from './sc-historico.js';
+import { CONSULTA_TRACKER, parseTracker, analizarTracker } from './tracker.js';
 
 export const HI = '/hoy-interesa';
 const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -128,7 +129,13 @@ export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date
       pauta, dia, dias, tendencias: (await store.get('futuras')) || {},
       leerDia: async (f) => ({ foto: await store.get(`foto:${f}`), sel: await store.get(`dia:${f}`) }),
       momentoSC: hayHistorico ? (tema, fecha) => momentoAlrededor(store, tema, fecha) : null,
-    }).then((r) => ({ ...r, sc: hayHistorico }));
+    }).then(async (r) => {
+      // Propuestas del Trends Tracker que caen en estas fechas y no están en la pauta de este año
+      const props = ((await store.get('tracker_propuestas')) || []).filter((p) => p.proxima >= dia && p.proxima <= r.hasta);
+      const actuales = await pauta.leer(dia, sumarDias(r.hasta, 7));
+      const tracker = props.filter((p) => !C.eventoFuturo({ etiqueta: p.tema, fuentes: ['trends'], señales: [{ etiqueta: p.tema }] }, C.candidatosCalendario(actuales, { ahoraMin: -1 }).map((c) => ({ ...c, fecha: '' }))));
+      return { ...r, sc: hayHistorico, tracker };
+    });
   }
 
   async function datosCuando(store, tema, dia) {
@@ -164,6 +171,33 @@ export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date
       const tema = (q.get('q') || '').trim().slice(0, 80);
       const r = tema ? await datosCuando(store, tema, dia) : { tema: '', sc: Boolean(await store.get('sc_estado')) };
       return p.startsWith('/api') ? json(r) : html(paginaCuando(r));
+    }
+    if (p === `${HI}/tracker` || p === '/api/hoy-interesa/tracker') {
+      if (req.method === 'POST') {
+        const f = new URLSearchParams(await req.text());
+        let r;
+        try {
+          const filas = parseTracker(f.get('datos') || '');
+          if (!filas.length) throw new Error('No hay filas con fecha y término.');
+          r = await analizarTracker(filas, new Pauta(await getPauta()), { hoy: dia });
+          r.filas = filas.length; r.desde = filas[0].fecha; r.hasta = filas.at(-1).fecha;
+        } catch (e) { return html(paginaTracker({ error: e.message, previo: await store.get('tracker_resumen') })); }
+        // Lo aprendido se suma al registro de tendencias a futuro (sin pisar lo visto en vivo)
+        const fut = (await store.get('futuras')) || {};
+        for (const [k, a] of Object.entries(r.aprendidas)) {
+          const e = fut[k];
+          fut[k] = e ? { ...e, primera: e.primera < a.primera ? e.primera : a.primera, max: Math.max(e.max, a.max), ejemplos: [...new Set([...e.ejemplos, ...a.ejemplos])].slice(-5) } : a;
+        }
+        await store.set('futuras', fut);
+        await store.set('tracker_propuestas', r.propuestas);
+        const resumen = { t: new Date(now()).toISOString(), por: usuario(req), filas: r.filas, desde: r.desde, hasta: r.hasta, episodios: r.episodios, en_pauta: r.enPauta.length, propuestas: r.propuestas.length };
+        await store.set('tracker_resumen', resumen);
+        await store.set('tracker_en_pauta', r.enPauta);
+        return p.startsWith('/api') ? json({ resumen, enPauta: r.enPauta, propuestas: r.propuestas }) : html(paginaTracker({ resumen, enPauta: r.enPauta, propuestas: r.propuestas }));
+      }
+      const resumen = await store.get('tracker_resumen');
+      const datos = { resumen, enPauta: (await store.get('tracker_en_pauta')) || [], propuestas: (await store.get('tracker_propuestas')) || [] };
+      return p.startsWith('/api') ? json(datos) : html(paginaTracker(datos));
     }
     if (p === '/api/hoy-interesa') {
       const r = await calcular(store, dia, q.get('actualizar') === '1');
@@ -295,7 +329,7 @@ export const programado = () => (instancia ||= createHoyHandler()).programado();
 
 /* ------------------------------ Anticipar y «¿Cuándo?» ------------------------------ */
 
-const SUBS = [['', 'Candidatos ahora'], ['/anticipar', 'Anticipar'], ['/cuando', '¿Cuándo interesa…?']];
+const SUBS = [['', 'Candidatos ahora'], ['/anticipar', 'Anticipar'], ['/cuando', '¿Cuándo interesa…?'], ['/tracker', 'Trends Tracker']];
 function subnav(actual) {
   return `<nav class="sub" aria-label="Hoy interesa">${SUBS.map(([p, l]) => `<a href="${HI}${p}"${actual === p ? ' class="on" aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`;
 }
@@ -331,7 +365,7 @@ ${subnav(sub)}`;
 
 const sinSC = `<p class="aviso">Search Console aún no está conectado, así que falta saber <b>cuándo</b> empieza a buscarse cada tema. Con <code>GSC_SERVICE_ACCOUNT</code> y <code>GSC_SITE</code> en Netlify, la herramienta guarda los últimos 16 meses de consultas orgánicas sola (unas horas de relleno) y desde entonces cada día nuevo.</p>`;
 
-function paginaAnticipar({ dia, hasta, recurrentes, eventos, partidos, proximos, pasado, sc, ya = [] }) {
+function paginaAnticipar({ dia, hasta, recurrentes, eventos, partidos, proximos, pasado, sc, ya = [], tracker = [] }) {
   const sinPlan = eventos.filter((r) => !r.planificado);
   const fila = (r) => `<tr>
     <td><b>${h(r.nombre)}</b><div class="anos">${r.tipo === 'partido' ? 'Partido' : 'Evento'} · ${r.años.join(', ')}${r.ejemplos[0] ? ` · último: ${fechaCorta(r.ejemplos[0].fecha)} ${r.ejemplos[0].fecha.slice(0, 4)}` : ''}</div></td>
@@ -344,6 +378,7 @@ function paginaAnticipar({ dia, hasta, recurrentes, eventos, partidos, proximos,
 <input type="hidden" name="dia" value="${dia}"><noscript><button>Ver</button></noscript></form>
 ${sc ? '' : sinSC}
 ${ya.length ? `<section class="panel"><h2>Ya es tendencia <span class="sub">temas que suben hoy y son de un directo que llega</span></h2><table class="t"><thead><tr><th>Evento</th><th>Cuándo</th><th>Se ve desde</th><th>Fuentes</th></tr></thead><tbody>${ya.map((e) => `<tr><td><b>${h(e.tema)}</b><div class="anos">${h(e.ejemplos.join(' · '))}</div></td><td>${fechaCorta(e.fecha_evento)}<div class="anos">dentro de ${Math.round((Date.parse(e.fecha_evento) - Date.parse(dia)) / 864e5)} días</div></td><td>${fechaCorta(e.primera)}<div class="anos">${Math.round((Date.parse(e.fecha_evento) - Date.parse(e.primera)) / 864e5)} días antes · máx. ${e.max} puntos</div></td><td class="anos">${h(e.fuentes.map((f) => C.FUENTES[f]?.label || f).join(', '))}</td></tr>`).join('')}</tbody></table></section>` : ''}
+${tracker.length ? `<section class="panel"><h2>Del Trends Tracker <span class="sub">fue tendencia en estas fechas y no está en la pauta</span></h2><table class="t"><tbody>${tracker.map((t) => filaPropuesta(t)).join('')}</tbody></table></section>` : ''}
 <section class="panel"><h2>Vuelve en estas fechas <span class="sub">${eventos.length} eventos · ${sinPlan.length} sin planificar</span></h2>
 ${eventos.length ? `<table class="t"><thead><tr><th>Evento (años en la pauta)</th><th>Este año</th><th>Cuándo interesa</th><th></th></tr></thead><tbody>${eventos.map(fila).join('')}</tbody></table>` : '<p class="vacio">No hay eventos de otros años en estas fechas.</p>'}
 ${partidos.length ? `<details style="margin-top:14px"><summary>Partidos que coincidieron en estas fechas otros años (${partidos.length}) · muchas veces es casualidad del calendario</summary><table class="t"><tbody>${partidos.map(fila).join('')}</tbody></table></details>` : ''}
@@ -377,5 +412,40 @@ ${momentos.length ? curvaSVG(serie, momentos) + `<div class="mom">${momentos.map
 ${consultas.length ? `<h3 style="margin-top:16px">Consultas que más aportan</h3><table class="t"><tbody>${consultas.map(([c, n]) => `<tr><td>${h(c)}</td><td style="text-align:right">${nfmt(n)}</td></tr>`).join('')}</tbody></table>` : ''}
 </section>` : ''}
 <footer class="pie"><p>Se guardan las 400 consultas con más clics de cada día (web). Una consulta cuenta si contiene todas las palabras buscadas. El inicio es el primer día de la racha que lleva al pico por encima del 20 % del pico y del doble de lo normal.</p></footer>
+</div></body></html>`;
+}
+
+/* ----------------------------------- Trends Tracker ----------------------------------- */
+
+const nuevoDirecto = (fecha, tema, notas) => `/pauta/nuevo?${new URLSearchParams({ fecha, tema, notas })}`;
+function filaPropuesta(t) {
+  const ult = t.episodios.at(-1);
+  return `<tr><td><b>${h(t.tema)}</b><div class="anos">tendencia del ${fechaCorta(ult.primera)} al ${fechaCorta(ult.ultima)} ${ult.pico.slice(0, 4)} · pico ${fechaCorta(t.pico)} (${nfmt(t.trafico)}+ búsquedas)${t.veces > 1 ? ` · ${t.veces} veces` : ''}</div></td>
+<td>hacia el <b>${fechaCorta(t.proxima)} ${t.proxima.slice(0, 4)}</b><div class="anos">empezó ${t.dias_antes} días antes del pico</div></td>
+<td style="text-align:right"><a class="btn" href="${h(nuevoDirecto(t.proxima, t.tema, `Del Trends Tracker: pico el ${t.pico} con ${t.trafico}+ búsquedas; empezó ${t.dias_antes} días antes.`))}">+ A la planificación</a></td></tr>`;
+}
+
+function paginaTracker({ resumen, enPauta = [], propuestas = [], error, previo }) {
+  resumen ||= previo;
+  return `${cabecera('Trends Tracker', 'Importa el histórico del Trends Tracker (Google Trends de España guardado dos veces al día) para encontrar eventos deportivos que fueron tendencia y no estaban en la pauta, y aprender con cuántos días de antelación empieza a buscarse cada directo.', '/tracker')}
+${error ? `<p class="aviso err" role="alert">${h(error)}</p>` : ''}
+<section class="panel"><h2>1 · Exporta del tracker</h2>
+<p class="muted" style="margin-top:0">En el Trends Tracker, pestaña «SQL», pega esta consulta, ejecútala y descarga la tabla como CSV (icono de descarga al pasar por encima).</p>
+<textarea class="copiar" id="cp-sql" rows="5" readonly onclick="this.select()" style="font-family:ui-monospace,monospace;font-size:12.5px">${h(CONSULTA_TRACKER)}</textarea>
+<button type="button" onclick="navigator.clipboard.writeText(document.getElementById('cp-sql').value);this.textContent='Copiada'">Copiar consulta</button>
+</section>
+<section class="panel"><h2>2 · Pega o sube el CSV</h2>
+<form method="post" action="${HI}/tracker" class="form" style="display:grid;gap:8px">
+<input type="file" accept=".csv,.tsv,text/csv" onchange="const r=new FileReader();r.onload=()=>{this.form.datos.value=r.result};r.readAsText(this.files[0])" aria-label="Archivo CSV">
+<textarea name="datos" rows="6" placeholder="fecha,term,trafico,category,entity_kind&#10;2026-05-22,gp monaco,20000,Sports,EVENT" required style="font-family:ui-monospace,monospace;font-size:12.5px"></textarea>
+<div><button class="pri">Analizar</button></div></form>
+${resumen ? `<p class="muted">Última importación: ${nfmt(resumen.filas)} filas del ${fechaCorta(resumen.desde)} ${resumen.desde.slice(0, 4)} al ${fechaCorta(resumen.hasta)} ${resumen.hasta.slice(0, 4)} · ${nfmt(resumen.episodios)} episodios · ${resumen.en_pauta} directos de la pauta reconocidos · ${resumen.propuestas} propuestas${resumen.por ? ` · por ${h(resumen.por)}` : ''}</p>` : ''}
+</section>
+${propuestas.length ? `<section class="panel"><h2>Propuestas para la planificación <span class="sub">eventos deportivos que fueron tendencia y no estaban en la pauta · ${propuestas.length}</span></h2>
+<table class="t"><thead><tr><th>Tema</th><th>Próxima vez</th><th></th></tr></thead><tbody>${propuestas.slice(0, 80).map(filaPropuesta).join('')}</tbody></table></section>` : ''}
+${enPauta.length ? `<section class="panel"><h2>Directos de la pauta que ya fueron tendencia <span class="sub">con cuántos días de antelación empezó a buscarse · ${enPauta.length}</span></h2>
+<table class="t"><thead><tr><th>Directo</th><th>Fecha</th><th>Tendencia desde</th><th>Búsquedas</th></tr></thead><tbody>${enPauta.slice(0, 120).map((e) => `<tr><td><b>${h(e.tema)}</b><div class="anos">${h(e.ejemplos.join(' · '))}</div></td><td>${fechaCorta(e.fecha_evento)} ${e.fecha_evento.slice(0, 4)}</td><td><b>${e.dias_antes} días antes</b><div class="anos">${fechaCorta(e.primera)}</div></td><td class="anos">${nfmt(e.max * 1000)}+</td></tr>`).join('')}</tbody></table>
+<p class="muted">Esto alimenta «fue tendencia N días antes» en Anticipar para el año que viene.</p></section>` : ''}
+<footer class="pie"><p>Un episodio son los días seguidos (con huecos de hasta 4 días) en que un término estuvo en tendencia. Se reconoce un directo de la pauta si cae entre el primer día en tendencia y 30 días después y nombra lo mismo (en partidos, a los dos equipos). Se propone lo que es deportivo (categoría Sports, o un evento con pinta de competición) con más de 2.000 búsquedas.</p></footer>
 </div></body></html>`;
 }
