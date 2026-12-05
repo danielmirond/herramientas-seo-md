@@ -77,8 +77,8 @@ code{background:var(--chip);padding:1px 5px;border-radius:3px;font-size:12.5px}
 .cand .et{font-weight:600;font-size:16px}
 .sen{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px;font-size:13px;color:var(--muted)}
 .f{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:3px;margin-right:6px}
-.f.cal{background:#e7eef9;color:#1d4f91}.f.tr{background:#e8f5e9;color:#1e6b43}.f.sc{background:#fdf1e3;color:#8a4b0c}.f.mf{background:#f1e8fb;color:#6b2fa3}.f.xx{background:#e9e9e9;color:#111}.f.manual{background:var(--chip);color:var(--muted)}
-@media (prefers-color-scheme: dark){.f.cal{background:#1f2c3f;color:#9fc0f0}.f.tr{background:#163424;color:#9ad8b3}.f.sc{background:#3a2a14;color:#f1c68a}.f.mf{background:#2c1f3d;color:#d3b2f5}.f.xx{background:#2a2a2a;color:#eee}}
+.f.cal{background:#e7eef9;color:#1d4f91}.f.tr{background:#e8f5e9;color:#1e6b43}.f.sc{background:#fdf1e3;color:#8a4b0c}.f.mf{background:#f1e8fb;color:#6b2fa3}.f.xx{background:#e9e9e9;color:#111}.f.px{background:#fdf1e3;color:#8a4b0c}.f.manual{background:var(--chip);color:var(--muted)}
+@media (prefers-color-scheme: dark){.f.cal{background:#1f2c3f;color:#9fc0f0}.f.tr{background:#163424;color:#9ad8b3}.f.sc{background:#3a2a14;color:#f1c68a}.f.mf{background:#2c1f3d;color:#d3b2f5}.f.xx{background:#2a2a2a;color:#eee}.f.px{background:#3a2a14;color:#f1c68a}}
 .md{font-size:11.5px;font-weight:600;color:var(--pos)}.nomd{font-size:11.5px;font-weight:600;color:var(--neg)}
 .cand form{margin:0}.cand .acc{display:flex;gap:6px}
 .sel ol{margin:0;padding:0;list-style:none;counter-reset:n}
@@ -92,6 +92,7 @@ code{background:var(--chip);padding:1px 5px;border-radius:3px;font-size:12.5px}
 .sel input[type=text]{width:100%;min-height:0;padding:4px 7px;font-size:14px}
 .fuentes{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
 .fuentes .ko{color:var(--neg)}
+.prox tr.viva td:first-child{box-shadow:inset 3px 0 0 #c77a1a}
 .fut{font-size:11.5px;font-weight:600;color:#8a4b0c;background:#fdf1e3;padding:1px 7px;border-radius:3px}
 @media (prefers-color-scheme: dark){.fut{background:#3a2a14;color:#f1c68a}}
 .piezas{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px;font-size:13px}
@@ -109,7 +110,7 @@ code{background:var(--chip);padding:1px 5px;border-radius:3px;font-size:12.5px}
 <div class="linea"><b style="font-family:var(--font-d);font-size:22px">Sábado, 5 de diciembre</b><span class="muted">datos de las 17:00</span><a class="btn" href="index.html">Actualizar</a></div>
 <div class="fuentes"><span class="">Directos en la pauta: 16</span><span class="">Google Trends: 6</span><span class="">Search Console: 2</span><span class="">Marfeel: 1</span><span class="">X: 5</span><span class="">Piezas de MD (sitemap, 48 h): 5</span></div>
 <div class="cols">
-<section class="panel"><h2>Candidatos <span class="sub">20 temas · puntuación de 0 a 100</span></h2>
+<section class="panel"><h2>Candidatos <span class="sub">18 temas · puntuación de 0 a 100</span></h2>
 <div class="cand">
   <div class="score">100<small>5 fuentes</small></div>
   <div><div class="et">Barcelona - Celta <span class="md">● MD ya lo tiene</span></div>
@@ -174,13 +175,6 @@ code{background:var(--chip);padding:1px 5px;border-radius:3px;font-size:12.5px}
   <div class="acc"><form method="post" action="/hoy-interesa/seleccion"><input type="hidden" name="dia" value="2026-12-05"><input type="hidden" name="accion" value="elegir"><input type="hidden" name="etiqueta" value="Barça-Recoletas Valladolid"><input type="hidden" name="url" value=""><input type="hidden" name="fuentes" value="calendario"><input type="hidden" name="ref" value="barca-recoletas-valladolid"><button class="pri" style="padding:5px 11px">+ Elegir</button></form>
   <form method="post" action="/hoy-interesa/seleccion"><input type="hidden" name="dia" value="2026-12-05"><input type="hidden" name="accion" value="descartar"><input type="hidden" name="etiqueta" value="Barça-Recoletas Valladolid"><button title="Descartar para hoy" aria-label="Descartar">✕</button></form></div>
 </div><div class="cand">
-  <div class="score">50<small>puntos</small></div>
-  <div><div class="et">Lotería de Navidad <span class="fut" title="Sorteo Lotería Navidad">previsto el 22 dic · dentro de 17 días · aún no está en la pauta</span> <span class="nomd">○ sin pieza de MD detectada</span></div>
-    <ul class="sen"><li><span class="f tr">Google Trends</span>200.000+ búsquedas · AS</li></ul>
-    </div>
-  <div class="acc"><form method="post" action="/hoy-interesa/seleccion"><input type="hidden" name="dia" value="2026-12-05"><input type="hidden" name="accion" value="elegir"><input type="hidden" name="etiqueta" value="Lotería de Navidad"><input type="hidden" name="url" value=""><input type="hidden" name="fuentes" value="trends"><input type="hidden" name="ref" value="loteria-de-navidad"><button class="pri" style="padding:5px 11px">+ Elegir</button></form>
-  <form method="post" action="/hoy-interesa/seleccion"><input type="hidden" name="dia" value="2026-12-05"><input type="hidden" name="accion" value="descartar"><input type="hidden" name="etiqueta" value="Lotería de Navidad"><button title="Descartar para hoy" aria-label="Descartar">✕</button></form></div>
-</div><div class="cand">
   <div class="score">49<small>puntos</small></div>
   <div><div class="et">Manchester United - Coventry City </div>
     <ul class="sen"><li><span class="f cal">Calendario</span>Premier · en juego · DAZN</li></ul>
@@ -194,13 +188,6 @@ code{background:var(--chip);padding:1px 5px;border-radius:3px;font-size:12.5px}
     </div>
   <div class="acc"><form method="post" action="/hoy-interesa/seleccion"><input type="hidden" name="dia" value="2026-12-05"><input type="hidden" name="accion" value="elegir"><input type="hidden" name="etiqueta" value="Real Madrid Castilla - Jaén"><input type="hidden" name="url" value=""><input type="hidden" name="fuentes" value="calendario"><input type="hidden" name="ref" value="real-madrid-castilla-jaen"><button class="pri" style="padding:5px 11px">+ Elegir</button></form>
   <form method="post" action="/hoy-interesa/seleccion"><input type="hidden" name="dia" value="2026-12-05"><input type="hidden" name="accion" value="descartar"><input type="hidden" name="etiqueta" value="Real Madrid Castilla - Jaén"><button title="Descartar para hoy" aria-label="Descartar">✕</button></form></div>
-</div><div class="cand">
-  <div class="score">45<small>puntos</small></div>
-  <div><div class="et">Campanadas Nochevieja 2026 <span class="fut" title="Campanadas de Nochevieja">es el 31 dic · dentro de 26 días · aún no está en la pauta</span> <span class="nomd">○ sin pieza de MD detectada</span></div>
-    <ul class="sen"><li><span class="f tr">Google Trends</span>50.000+ búsquedas · El Mundo</li></ul>
-    </div>
-  <div class="acc"><form method="post" action="/hoy-interesa/seleccion"><input type="hidden" name="dia" value="2026-12-05"><input type="hidden" name="accion" value="elegir"><input type="hidden" name="etiqueta" value="Campanadas Nochevieja 2026"><input type="hidden" name="url" value=""><input type="hidden" name="fuentes" value="trends"><input type="hidden" name="ref" value="campanadas-nochevieja-2026"><button class="pri" style="padding:5px 11px">+ Elegir</button></form>
-  <form method="post" action="/hoy-interesa/seleccion"><input type="hidden" name="dia" value="2026-12-05"><input type="hidden" name="accion" value="descartar"><input type="hidden" name="etiqueta" value="Campanadas Nochevieja 2026"><button title="Descartar para hoy" aria-label="Descartar">✕</button></form></div>
 </div><div class="cand">
   <div class="score">43<small>puntos</small></div>
   <div><div class="et">Brentford - Manchester City </div>
@@ -268,6 +255,18 @@ Kimi Antonelli — FALTA URL</textarea><button type="button" onclick="navigator.
 <textarea class="copiar" id="cp-html" rows="3" readonly onclick="this.select()" style="margin-top:8px;font-size:12px">&lt;a href=&quot;https://www.mundodeportivo.com/futbol/fc-barcelona/20261205/1/barca-celta-directo.html&quot;&gt;Barcelona - Celta&lt;/a&gt; · &lt;a href=&quot;https://www.mundodeportivo.com/motor/f1/x.html&quot;&gt;GP Abu Dhabi&lt;/a&gt; · Kimi Antonelli</textarea><button type="button" onclick="navigator.clipboard.writeText(document.getElementById('cp-html').value);this.textContent='Copiado'">Copiar HTML (enlaces)</button>
 </aside>
 </div>
+<section class="panel prox" id="proximas"><h2>Próximas <span class="sub">tendencias de días que llegan · se guardan y vuelven a Candidatos el día que toca · 2</span></h2>
+<table class="t"><thead><tr><th>Cuándo</th><th>Tema</th><th>Se ve desde</th><th></th></tr></thead><tbody><tr class="viva">
+<td><b>22 dic</b><div class="anos">dentro de 17 días</div></td>
+<td><b>Sorteo Lotería Navidad</b> <span class="fut">previsto el 22 dic · dentro de 17 días · aún no está en la pauta</span>
+<div class="anos"><b>ahora:</b> Lotería de Navidad (50) · Google Trends</div></td>
+<td>5 dic<div class="anos">17 días antes</div></td>
+<td style="text-align:right"><a class="btn" href="#" data-demo="/pauta/nuevo?fecha=2026-12-22&tema=Sorteo+Loter%C3%ADa+Navidad&notas=Guardada+en+Pr%C3%B3ximas%3A+tendencia+desde+el+2026-12-05+%28Loter%C3%ADa+de+Navidad%29.">+ A la planificación</a></td></tr><tr class="viva">
+<td><b>31 dic</b><div class="anos">dentro de 26 días</div></td>
+<td><b>Campanadas de Nochevieja</b> <span class="fut">es el 31 dic · dentro de 26 días · aún no está en la pauta</span>
+<div class="anos"><b>ahora:</b> Campanadas Nochevieja 2026 (45) · Google Trends</div></td>
+<td>5 dic<div class="anos">26 días antes</div></td>
+<td style="text-align:right"><a class="btn" href="#" data-demo="/pauta/nuevo?fecha=2026-12-31&tema=Campanadas+de+Nochevieja&notas=Guardada+en+Pr%C3%B3ximas%3A+tendencia+desde+el+2026-12-05+%28Campanadas+Nochevieja+2026%29.">+ A la planificación</a></td></tr></tbody></table></section>
 <footer class="pie"><p>Puntuación: la mejor señal, más una parte del resto y +8 por cada fuente distinta que lo confirme. Calendario: peso de la competición, equipos grandes y cercanía de la hora. Trends: búsquedas aproximadas. Search Console: clics de hoy y ayer frente a la media de la semana anterior. Marfeel: páginas vistas. «MD ya lo tiene»: hay una pieza en el sitemap de noticias de MD de las últimas 48 h que nombra el tema (en partidos, a los dos equipos). X: posts de la tendencia (o su puesto en la lista).</p></footer>
 </div><script>{const M={"":"informes.html","/afiliacion":"afiliacion.html","/afiliacion/alerta/1":"afiliacion-alerta-1.html","/afiliacion/alerta/2":"afiliacion-alerta-2.html","/afiliacion/alerta/3":"afiliacion-alerta-3.html","/afiliacion/alerta/4":"afiliacion-alerta-4.html","/afiliacion/alerta/5":"afiliacion-alerta-5.html","/afiliacion/ejecuciones":"afiliacion-ejecuciones.html","/afiliacion/informes":"afiliacion-informes.html","/afiliacion/normas":"afiliacion-normas.html","/pauta":"pauta.html","/pauta?semana=2026-11-24":"pauta-semana-2026-11-24.html","/pauta?semana=2026-12-08":"pauta-semana-2026-12-08.html","/pauta/buscar":"pauta-buscar.html","/pauta/buscar?q=abu+dhabi":"pauta-buscar-q-abu-dhabi.html","/pauta/buscar?q=clasico":"pauta-buscar-q-clasico.html","/pauta/importar":"pauta-importar.html","/pauta/nuevo":"pauta-nuevo.html","/pauta/202612haf256ea4e2":"pauta-202612haf256ea4e2.html","/pauta/202612h6823da15d1":"pauta-202612h6823da15d1.html","/pauta/202612h330382f4ac":"pauta-202612h330382f4ac.html","/pauta/202612hb3458552bb":"pauta-202612hb3458552bb.html","/hoy-interesa":"index.html","/hoy-interesa/anticipar":"hoy-interesa-anticipar.html","/hoy-interesa/anticipar?dias=30":"hoy-interesa-anticipar-dias-30.html","/hoy-interesa/anticipar?dias=60":"hoy-interesa-anticipar-dias-60.html","/hoy-interesa/cuando":"hoy-interesa-cuando.html","/hoy-interesa/tracker":"hoy-interesa-tracker.html","/hoy-interesa/cuando?q=abu+dhabi":"hoy-interesa-cuando-q-abu-dhabi.html","/hoy-interesa/cuando?q=sorteo+champions":"hoy-interesa-cuando-q-sorteo-champions.html","/hoy-interesa/cuando?q=loteria+navidad":"hoy-interesa-cuando-q-loteria-navidad.html","/hoy-interesa/cuando?q=vuelta+espana":"hoy-interesa-cuando-q-vuelta-espana.html","/hoy-interesa/cuando?q=us+open":"hoy-interesa-cuando-q-us-open.html","/hoy-interesa/cuando?q=gp+monaco":"hoy-interesa-cuando-q-gp-monaco.html","/hoy-interesa/cuando?q=sorteo+copa+del+rey":"hoy-interesa-cuando-q-sorteo-copa-del-rey.html","/discover":"discover.html"};
 const k=(u)=>{const x=new URL(u,'http://a');const q=[...x.searchParams].filter(([a])=>a!=='dia'&&a!=='actualizar').sort().map(([a,v])=>a+'='+v.toLowerCase().replace(/ /g,'+')).join('&');return x.pathname.replace(/\/+$/,'')+(q?'?'+q:'')};
