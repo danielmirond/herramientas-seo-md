@@ -17,7 +17,7 @@ const sevPill = (s) => `<span class="pill sev-${h(s)}">${SEV[s] || h(s)}</span>`
 const delta = (v, goodUp = true, unit = ' %') => (v == null ? '<span class="d neu">–</span>' : v === 0 ? '<span class="d neu">sin cambios</span>'
   : `<span class="d ${Math.abs(v) <= 0.5 ? 'neu' : (v > 0) === goodUp ? 'pos' : 'neg'}">${v > 0 ? '+' : ''}${v.toLocaleString('es-ES', { maximumFractionDigits: 1 })}${unit}</span>`);
 
-const CSS = `
+export const CSS = `
 :root{--bg:#f6f6f3;--panel:#ffffff;--fg:#17202b;--muted:#5b6673;--line:#dfe3e8;--accent:#1d4f91;--accent-soft:#e7eef9;--pos:#1e7a4a;--neg:#b42318;--warn-bg:#fdf1e3;--warn-fg:#8a4b0c;--ok-bg:#e4f4ea;--ok-fg:#1e6b43;--bad-bg:#fbe9e7;--bad-fg:#b42318;--chip:#eef1f4;--font-d:"Barlow Condensed","Arial Narrow",sans-serif;--font-b:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
 @media (prefers-color-scheme: dark){:root{--bg:#121619;--panel:#1a2026;--fg:#e8ecef;--muted:#9aa5b1;--line:#2b343d;--accent:#6b96d9;--accent-soft:#1f2c3f;--pos:#5fc48b;--neg:#f0786b;--warn-bg:#3a2a14;--warn-fg:#f1c68a;--ok-bg:#163424;--ok-fg:#9ad8b3;--bad-bg:#3b1d1a;--bad-fg:#f4a197;--chip:#262e36;color-scheme:dark}}
 *{box-sizing:border-box}
@@ -83,6 +83,10 @@ code{background:var(--chip);padding:1px 5px;border-radius:3px;font-size:12.5px}
 @media (max-width:720px){.acc{justify-content:flex-start;flex-wrap:wrap}td.tit{min-width:200px}}
 `;
 
+/** Pestañas de «Herramientas del equipo SEO». Para añadir una herramienta, una línea aquí y otra en la portada. */
+export const TABS = [['/', 'Informes de audiencia'], [B, 'Afiliación'], ['/pauta', 'Planificación de directos']];
+export const tabs = (actual, etiqueta) => `<nav class="tabs" aria-label="Herramientas del equipo SEO">${TABS.map(([href, l]) => `<a href="${href}"${href === actual ? ' class="on" aria-current="page"' : ''}>${href === actual && etiqueta ? h(etiqueta) : l}</a>`).join('')}</nav>`;
+
 export function layout({ title, sub, body, msg, err, abiertas = 0 }) {
   const subs = [['', 'Alertas'], ['/informes', 'Informe diario'], ['/normas', 'Normas'], ['/revisar', 'Revisar URL'], ['/ejecuciones', 'Ejecuciones']];
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
@@ -93,7 +97,7 @@ export function layout({ title, sub, body, msg, err, abiertas = 0 }) {
 <header>
   <h1><small>Mundo Deportivo · Herramientas del equipo SEO</small>Alertas de afiliación</h1>
   <p>URLs publicadas que no llevan los enlaces de afiliación que exige su tipo de contenido. Se revisan solas cada hora y los avisos llegan también a Teams.</p>
-  <nav class="tabs" aria-label="Herramientas del equipo SEO"><a href="/">Informes de audiencia</a><a href="${B}" class="on" aria-current="page">Afiliación${abiertas ? ` (${abiertas})` : ''}</a></nav>
+  ${tabs(B, abiertas ? `Afiliación (${abiertas})` : null)}
 </header>
 <nav class="sub" aria-label="Afiliación">${subs.map(([p, l]) => `<a href="${B}${p}"${sub === p ? ' class="on" aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
 ${msg ? `<p class="aviso" role="status">${h(msg)}</p>` : ''}${err ? `<p class="aviso err" role="alert">${h(err)}</p>` : ''}

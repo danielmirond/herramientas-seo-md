@@ -134,6 +134,10 @@ npm run build:netlify      # monta dist/informe-diario-md/ para copiar en el rep
 npm run preview:netlify    # previsualiza la pestaña en http://localhost:8888/afiliacion
 ```
 
+### Planificación de directos
+
+Segunda herramienta del mismo paquete: pauta semanal de directos en `/pauta` (sustituye a la hoja de planificación). Código en `src/planificacion/`; detalles en la guía de instalación.
+
 ## Sección dentro del informe (alternativa)
 
 La sección «Afiliación» se sirve ya maquetada para el informe `informe-diario-md.netlify.app` (HTML con sus clases, Markdown, correo y «Copiar datos») en `GET /api/informe-diario/AAAA-MM-DD`. Instrucciones y módulo listo para pegar en [`integracion/informe-diario-md/`](integracion/informe-diario-md/README.md).

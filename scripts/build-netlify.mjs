@@ -9,13 +9,14 @@ const LIB = [
   'analyzer.js', 'checker.js', 'fetcher.js', 'config-core.js', 'rules-store.js', 'reports.js',
   'sources/index.js', 'sources/sitemap.js', 'sources/rss.js', 'sources/marfeel.js', 'notifier/teams.js',
   'netlify/motor.js', 'netlify/store.js', 'netlify/ui.js', 'netlify/handler.js', 'netlify/config.js',
+  'pauta.js', 'planificacion/modelo.js', 'planificacion/ui.js', 'planificacion/handler.js',
 ];
 fs.rmSync(OUT, { recursive: true, force: true });
 for (const f of LIB) {
-  const dst = path.join(OUT, 'afiliacion', f);
+  const dst = path.join(OUT, 'herramientas-seo', f);
   fs.mkdirSync(path.dirname(dst), { recursive: true });
   fs.copyFileSync(path.join(ROOT, 'src', f), dst);
 }
 fs.cpSync(path.join(ROOT, 'netlify-pestana/netlify'), path.join(OUT, 'netlify'), { recursive: true });
-fs.copyFileSync(path.join(ROOT, 'netlify-pestana/README.md'), path.join(OUT, 'LEEME-afiliacion.md'));
+fs.copyFileSync(path.join(ROOT, 'netlify-pestana/README.md'), path.join(OUT, 'LEEME-herramientas-seo.md'));
 console.log(`Paquete listo en ${path.relative(ROOT, OUT)}/`);

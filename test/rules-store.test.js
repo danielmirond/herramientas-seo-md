@@ -10,7 +10,7 @@ const cfg = loadConfig(new URL('../config/rules.example.yaml', import.meta.url).
 test('las reglas del YAML se cargan una vez y luego mandan las del panel', () => {
   const db = openDb(':memory:');
   const types = applyRules(cfg, db);
-  assert.deepEqual(types.map((t) => t.id), ['guia-compra', 'review', 'ofertas', 'noticia-producto']);
+  assert.deepEqual(types.map((t) => t.id), ['directo-f1-motogp', 'horarios', 'guia-compra', 'review', 'ofertas', 'noticia-producto']);
 
   const form = new URLSearchParams('name=Recetas con producto&mode=any&url_patterns=/recetas/&title_keywords=thermomix, airfryer&min_affiliate_links=2&networks_any=amazon&severity=media&active=1&position=1&message=Añadir enlace al robot de cocina');
   const { rule, errors } = formToRule(form, cfg.affiliate.networks, listRules(db).map((r) => r.id));
@@ -36,7 +36,7 @@ test('las reglas del YAML se cargan una vez y luego mandan las del panel', () =>
   assert.ok(!cfg.content_types.some((t) => t.id === 'recetas-con-producto'));
   deleteRule(db, 'recetas-con-producto');
   applyRules(cfg, db);
-  assert.equal(cfg._all_rules.length, 4, 'no se vuelve a sembrar el YAML si ya hay reglas');
+  assert.equal(cfg._all_rules.length, 6, 'no se vuelve a sembrar el YAML si ya hay reglas');
 });
 
 test('validación del formulario', () => {

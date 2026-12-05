@@ -1,6 +1,27 @@
-# Pestaña «Afiliación» para el Informe diario de MD
+# Herramientas del equipo SEO: pestañas «Afiliación» y «Planificación de directos»
 
-Añade a `informe-diario-md.netlify.app` una pestaña **Afiliación** (`/afiliacion`), al lado del archivo de informes y con su mismo diseño. No necesita otro servidor: todo funciona dentro de la misma app de Netlify y detrás de la misma contraseña.
+Añade a `informe-diario-md.netlify.app` dos pestañas al lado del archivo de informes y con su mismo diseño:
+
+- **Afiliación** (`/afiliacion`): alertas de URLs sin los enlaces de afiliación que exige su tipo de contenido.
+- **Planificación de directos** (`/pauta`): la pauta semanal de directos, que sustituye a la hoja «Planificación semanal de directos - Pauta».
+
+No necesitan otro servidor: todo funciona dentro de la misma app de Netlify y detrás de la misma contraseña.
+
+## Planificación de directos (`/pauta`)
+
+| Qué | Cómo |
+|---|---|
+| Semana | Vista por días (de martes a lunes, como la hoja) con tema, inicio del directo, hora del evento, retransmisión, responsable, horas, URL y estado. Se navega con ← → |
+| Estados | Pendiente de confirmación (amarillo) · No planificado anteriormente (naranja) · Confirmado (verde), los mismos colores que la hoja. Se cambian desde la propia fila |
+| Añadir / editar | Formulario con autocompletado de competición, retransmisión y responsable. Pulsa en el tema para editar; ⧉ duplica |
+| Horas | Si no se rellenan, se estiman: una franja «9:00 - 21:00» cuenta 12 h; si no, desde el inicio del directo hasta el evento más la duración típica (≈) |
+| ★ Afiliación | Los directos que emiten Movistar o DAZN se marcan. Cuando se pone la URL, «Revisar afiliación» la comprueba en la pestaña Afiliación |
+| En directo | Lo que está en emisión ahora se resalta |
+| Importar de la hoja | Selecciona en la hoja desde la cabecera hasta el último directo, cópialo y pégalo. Vista previa, detección de duplicados y opción de sustituir los días importados |
+| Copiar semana anterior | En una semana vacía, copia la anterior como pendiente de confirmación y sin URL |
+| Exportar | CSV (Excel en español), calendario `.ics` para Outlook/Teams, imprimir, y JSON en `/api/pauta?semana=AAAA-MM-DD` (o `?desde=…&hasta=…`) |
+
+Se guarda en Netlify Blobs (almacén `pauta`). Las filas de más de 180 días se borran solas. Si vuestra semana empieza otro día, define `PAUTA_INICIO_SEMANA` (0 domingo, 1 lunes, 2 martes…).
 
 | Ruta | Qué es |
 |---|---|
@@ -15,10 +36,11 @@ Añade a `informe-diario-md.netlify.app` una pestaña **Afiliación** (`/afiliac
 
 1. **Copia** en la raíz del repo el contenido de este paquete:
    ```
-   afiliacion/                          ← lógica (no hace falta tocarla)
-   afiliacion/netlify/config.js         ← redes de afiliación y ajustes de MD
-   netlify/functions/afiliacion.mjs           ← páginas y API
-   netlify/functions/afiliacion-revision.mjs  ← revisión programada cada 5 min
+   herramientas-seo/                          ← lógica (no hace falta tocarla)
+   herramientas-seo/netlify/config.js         ← redes de afiliación y ajustes de MD
+   netlify/functions/afiliacion.mjs           ← Afiliación: páginas y API
+   netlify/functions/afiliacion-revision.mjs  ← Afiliación: revisión programada cada 5 min
+   netlify/functions/pauta.mjs                ← Planificación de directos
    ```
    Si vuestras funciones están en otra carpeta (mirad `functions` en `netlify.toml`), poned allí los dos `.mjs` y ajustad la ruta del `import`.
 
@@ -42,9 +64,9 @@ Añade a `informe-diario-md.netlify.app` una pestaña **Afiliación** (`/afiliac
    ```html
    <h1><small>Mundo Deportivo · Herramientas del equipo SEO</small>Informes diarios de audiencia</h1>
    …
-   <nav class="tabs" aria-label="Herramientas del equipo SEO"><a href="/" class="on" aria-current="page">Informes de audiencia</a><a href="/afiliacion">Afiliación</a></nav>
+   <nav class="tabs" aria-label="Herramientas del equipo SEO"><a href="/" class="on" aria-current="page">Informes de audiencia</a><a href="/afiliacion">Afiliación</a><a href="/pauta">Planificación de directos</a></nav>
    ```
-   Para añadir más herramientas en el futuro, basta con otro `<a>` en esta barra (y en la de `afiliacion/netlify/ui.js`).
+   Para añadir más herramientas en el futuro, basta con otro `<a>` en esta barra (y en `TABS` de `herramientas-seo/netlify/ui.js`, que comparten las dos pestañas).
    y en su `<style>`:
    ```css
    nav.tabs{display:flex;gap:2px;margin-top:18px;flex-wrap:wrap}
@@ -54,7 +76,7 @@ Añade a `informe-diario-md.netlify.app` una pestaña **Afiliación** (`/afiliac
    header{padding-bottom:0}
    ```
 
-5. **Contraseña**: la pestaña queda detrás de la misma autenticación básica del sitio si esta cubre todas las rutas (por ejemplo, una edge function con `path: "/*"`). Comprobad que `/afiliacion` pide contraseña tras el despliegue. El usuario de esa autenticación aparece como «editada por» en las normas y en las alertas resueltas a mano.
+5. **Contraseña**: la pestaña queda detrás de la misma autenticación básica del sitio si esta cubre todas las rutas (por ejemplo, una edge function con `path: "/*"`). Comprobad que `/afiliacion` y `/pauta` piden contraseña tras el despliegue. El usuario de esa autenticación aparece como «editada por» en las normas y en las alertas resueltas a mano.
 
 6. **Despliega**. La función programada solo se ejecuta en el despliegue publicado. La primera revisión arranca en los primeros 5 minutos, o al pulsar «Revisar ahora».
 
@@ -71,5 +93,5 @@ Añade a `informe-diario-md.netlify.app` una pestaña **Afiliación** (`/afiliac
 Desde el repo `alertas-afiliacion`:
 
 ```bash
-AFILIACION_SITEMAPS=https://… npm run preview:netlify    # http://localhost:8888/afiliacion
+AFILIACION_SITEMAPS=https://… npm run preview:netlify    # http://localhost:8888/afiliacion y /pauta
 ```
