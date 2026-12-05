@@ -143,11 +143,16 @@ export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date
       const key = `dia:${d}`;
       const sel = (await store.get(key)) || { elegidos: [], descartados: [] };
       const accion = f.get('accion'); const etiqueta = (f.get('etiqueta') || '').trim().slice(0, 80); const i = Number(f.get('i'));
-      if (accion === 'elegir' && etiqueta && !sel.elegidos.some((e) => e.etiqueta === etiqueta)) sel.elegidos.push({ etiqueta, ref: f.get('ref') || null, url: f.get('url') || null, fuentes: (f.get('fuentes') || 'manual').split(','), por: usuario(req), t: new Date(now()).toISOString() });
+      if (accion === 'elegir' && etiqueta && !sel.elegidos.some((e) => e.etiqueta === etiqueta)) sel.elegidos.push({ etiqueta, ref: f.get('ref') || null, url: C.urlValida(f.get('url')), fuentes: (f.get('fuentes') || 'manual').split(','), por: usuario(req), t: new Date(now()).toISOString() });
       if (accion === 'quitar') sel.elegidos.splice(i, 1);
       if (accion === 'subir' && i > 0) [sel.elegidos[i - 1], sel.elegidos[i]] = [sel.elegidos[i], sel.elegidos[i - 1]];
       if (accion === 'bajar' && i < sel.elegidos.length - 1) [sel.elegidos[i + 1], sel.elegidos[i]] = [sel.elegidos[i], sel.elegidos[i + 1]];
       if (accion === 'renombrar' && etiqueta && sel.elegidos[i]) sel.elegidos[i].etiqueta = etiqueta;
+      if (accion === 'url' && sel.elegidos[i]) {
+        const u = C.urlValida(f.get('url'));
+        if (f.get('url') && !u) return redirect(`${HI}?dia=${d}&msg=${encodeURIComponent('La URL tiene que ser de mundodeportivo.com')}#seleccion`);
+        sel.elegidos[i].url = u;
+      }
       if (accion === 'descartar' && etiqueta) sel.descartados = [...new Set([...sel.descartados, etiqueta])];
       if (accion === 'recuperar') sel.descartados = [];
       if (accion === 'copiar-ayer') { const ayer = (await store.get(`dia:${sumarDias(d, -1)}`))?.elegidos || []; for (const e of ayer) if (!sel.elegidos.some((x) => x.etiqueta === e.etiqueta)) sel.elegidos.push({ ...e, por: usuario(req), t: new Date(now()).toISOString() }); }
@@ -177,7 +182,11 @@ const CSS_H = `
 .md{font-size:11.5px;font-weight:600;color:var(--pos)}.nomd{font-size:11.5px;font-weight:600;color:var(--neg)}
 .cand form{margin:0}.cand .acc{display:flex;gap:6px}
 .sel ol{margin:0;padding:0;list-style:none;counter-reset:n}
-.sel li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);counter-increment:n}
+.sel li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);counter-increment:n}
+.sel li .u{grid-column:2/4;display:flex;gap:6px;align-items:center}
+.sel li .u input{flex:1;width:100%;min-height:0;padding:4px 7px;font-size:12.5px;color:var(--muted)}.sel li .u.falta input{border-color:var(--neg)}
+.sel li .u button{white-space:nowrap}.sel .anadir{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:10px}.sel .anadir input[name=url]{grid-column:1}.sel .anadir button{grid-row:1/3;grid-column:2}
+.sel .falta-n{color:var(--neg);font-size:13px;font-weight:600}
 .sel li::before{content:counter(n);font-family:var(--font-d);font-weight:700;font-size:18px;color:var(--accent)}
 .sel li form{margin:0;display:inline}.sel li button{font-size:12px;padding:2px 7px}
 .sel input[type=text]{width:100%;min-height:0;padding:4px 7px;font-size:14px}
@@ -193,6 +202,10 @@ function pagina({ dia, actualizado, candidatos, seleccion, estado, msg }) {
   const est = (k, l) => { const e = estado[k]; return `<span class="${e.error ? 'ko' : ''}">${l}: ${e.desactivada ? `<i>sin configurar</i>` : e.error ? h(e.error) : `${e.n}`}</span>`; };
   const fecha = new Date(`${dia}T12:00:00Z`).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   const texto = C.textoSeleccion(seleccion.elegidos);
+  const htmlSel = C.htmlSeleccion(seleccion.elegidos);
+  const sinUrl = seleccion.elegidos.filter((e) => !e.url).length;
+  // URL sugerida para un elegido sin URL: la de un candidato que hable de lo mismo
+  const sugerida = (e) => { const fe = C.fichas(e.etiqueta); return candidatos.find((c) => c.url && (c.id === e.ref || (fe.length && fe.every((w) => C.fichas(c.etiqueta).includes(w)))))?.url || null; };
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title>Hoy interesa · Herramientas del equipo SEO · Mundo Deportivo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -221,9 +234,11 @@ ${seleccion.descartados.length ? `<form method="post" action="${HI}/seleccion" s
 </section>
 <aside class="panel sel" id="seleccion"><h2>Selección de hoy <span class="sub">${seleccion.actualizado_por ? `última edición: ${h(seleccion.actualizado_por)}` : ''}</span></h2>
 <ol>${seleccion.elegidos.map((e, i) => `<li><form method="post" action="${HI}/seleccion"><input type="hidden" name="dia" value="${dia}"><input type="hidden" name="i" value="${i}"><input type="hidden" name="accion" value="renombrar"><input type="text" name="etiqueta" value="${h(e.etiqueta)}" aria-label="Texto del destacado" onchange="this.form.submit()"></form>
-<span>${['subir', 'bajar', 'quitar'].map((a) => `<form method="post" action="${HI}/seleccion"><input type="hidden" name="dia" value="${dia}"><input type="hidden" name="i" value="${i}"><button name="accion" value="${a}" aria-label="${a}">${{ subir: '↑', bajar: '↓', quitar: '✕' }[a]}</button></form>`).join('')}</span></li>`).join('') || '<p class="muted" style="margin:0">Elige candidatos o añade uno a mano.</p>'}</ol>
-<form method="post" action="${HI}/seleccion" class="form" style="margin-top:10px"><input type="hidden" name="dia" value="${dia}"><input type="hidden" name="accion" value="elegir"><input type="text" name="etiqueta" placeholder="Añadir a mano…" style="flex:1"><button>Añadir</button></form>
-${seleccion.elegidos.length ? `<h3 style="margin-top:14px">Para pegar</h3><textarea class="copiar" rows="3" readonly onclick="this.select()">${h(texto)}</textarea><button type="button" onclick="navigator.clipboard.writeText(document.querySelector('.copiar').value);this.textContent='Copiado'">Copiar</button>` : `<form method="post" action="${HI}/seleccion" style="margin-top:10px"><input type="hidden" name="dia" value="${dia}"><input type="hidden" name="accion" value="copiar-ayer"><button>Empezar con la selección de ayer</button></form>`}
+<span>${['subir', 'bajar', 'quitar'].map((a) => `<form method="post" action="${HI}/seleccion"><input type="hidden" name="dia" value="${dia}"><input type="hidden" name="i" value="${i}"><button name="accion" value="${a}" aria-label="${a}">${{ subir: '↑', bajar: '↓', quitar: '✕' }[a]}</button></form>`).join('')}</span>
+<form method="post" action="${HI}/seleccion" class="u${e.url ? '' : ' falta'}"><input type="hidden" name="dia" value="${dia}"><input type="hidden" name="i" value="${i}"><input type="hidden" name="accion" value="url"><input type="url" name="url" value="${h(e.url || '')}" placeholder="Falta la URL de MD" aria-label="URL de ${h(e.etiqueta)}" onchange="this.form.submit()">${!e.url && sugerida(e) ? `<button name="url" value="${h(sugerida(e))}" title="${h(sugerida(e))}">Usar la de MD</button>` : e.url ? `<a href="${h(e.url)}" target="_blank" rel="noopener" aria-label="Abrir">↗</a>` : ''}</form></li>`).join('') || '<p class="muted" style="margin:0">Elige candidatos o añade uno a mano.</p>'}</ol>
+<form method="post" action="${HI}/seleccion" class="anadir"><input type="hidden" name="dia" value="${dia}"><input type="hidden" name="accion" value="elegir"><input type="text" name="etiqueta" placeholder="Añadir a mano…" aria-label="Tema"><input type="url" name="url" placeholder="URL de MD" aria-label="URL de MD"><button>Añadir</button></form>
+${seleccion.elegidos.length ? `<h3 style="margin-top:14px">Propuesta</h3>${sinUrl ? `<p class="falta-n">${sinUrl === 1 ? 'Falta 1 URL' : `Faltan ${sinUrl} URL`}</p>` : ''}<textarea class="copiar" id="cp-texto" rows="${Math.min(8, seleccion.elegidos.length + 1)}" readonly onclick="this.select()">${h(texto)}</textarea><button type="button" onclick="navigator.clipboard.writeText(document.getElementById('cp-texto').value);this.textContent='Copiado'">Copiar texto con URL</button>
+<textarea class="copiar" id="cp-html" rows="3" readonly onclick="this.select()" style="margin-top:8px;font-size:12px">${h(htmlSel)}</textarea><button type="button" onclick="navigator.clipboard.writeText(document.getElementById('cp-html').value);this.textContent='Copiado'">Copiar HTML (enlaces)</button>` : `<form method="post" action="${HI}/seleccion" style="margin-top:10px"><input type="hidden" name="dia" value="${dia}"><input type="hidden" name="accion" value="copiar-ayer"><button>Empezar con la selección de ayer</button></form>`}
 </aside>
 </div>
 <footer class="pie"><p>Puntuación: la mejor señal, más una parte del resto y +8 por cada fuente distinta que lo confirme. Calendario: peso de la competición, equipos grandes y cercanía de la hora. Trends: búsquedas aproximadas. Search Console: clics de hoy y ayer frente a la media de la semana anterior. Marfeel: páginas vistas. X: posts de la tendencia (o su puesto en la lista).</p></footer>

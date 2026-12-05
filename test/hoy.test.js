@@ -85,3 +85,29 @@ test('tendencias de X: hashtags, API oficial y endpoint propio, y se juntan con 
   ]);
   assert.deepEqual(g[0].fuentes.sort(), ['calendario', 'x']);
 });
+
+test('selección de hoy: cada tema lleva su URL de MD (sugerida, editable y en lo que se copia)', async () => {
+  const store = memoryStore(); const pautaStore = memoryStore();
+  const lectores = {
+    trends: async () => ({ items: parseTrendsRss(RSS), error: null }),
+    organico: async () => ({ items: [] }), marfeel: async () => ({ items: [] }), x: async () => ({ items: [] }),
+  };
+  const { handle } = createHoyHandler({ store, pautaStore, now: () => Date.parse('2026-12-05T16:00:00Z'), lectores });
+  const post = (b) => handle(new Request('http://x/hoy-interesa/seleccion', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ dia: '2026-12-05', ...b }).toString() }));
+  await post({ accion: 'elegir', etiqueta: 'Barça Celta', url: 'https://www.mundodeportivo.com/futbol/a.html' });
+  await post({ accion: 'elegir', etiqueta: 'Lotería de Navidad', url: 'https://www.as.com/x' }); // de fuera: no se guarda
+  await post({ accion: 'elegir', etiqueta: 'Barcelona Celta' });
+  let sel = await store.get('dia:2026-12-05');
+  assert.equal(sel.elegidos[0].url, 'https://www.mundodeportivo.com/futbol/a.html');
+  assert.equal(sel.elegidos[1].url, null);
+  let html = await (await handle(new Request('http://x/hoy-interesa?dia=2026-12-05'))).text();
+  assert.match(html, /Faltan 2 URL/);
+  assert.match(html, /Usar la de MD/); // «Barcelona Celta» → la URL del candidato de Trends
+  assert.match(html, /Barça Celta — https:\/\/www\.mundodeportivo\.com\/futbol\/a\.html/);
+  assert.match(html, /&lt;a href=&quot;https:\/\/www\.mundodeportivo\.com\/futbol\/a\.html&quot;&gt;Barça Celta&lt;\/a&gt;/);
+  const r = await post({ accion: 'url', i: '1', url: 'https://x.com/no' });
+  assert.match(r.headers.get('location'), /mundodeportivo\.com/);
+  await post({ accion: 'url', i: '1', url: 'https://www.mundodeportivo.com/loteria.html' });
+  sel = await store.get('dia:2026-12-05');
+  assert.equal(sel.elegidos[1].url, 'https://www.mundodeportivo.com/loteria.html');
+});

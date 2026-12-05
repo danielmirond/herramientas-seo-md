@@ -134,11 +134,18 @@ export function combinar(señales, { descartados = [] } = {}) {
     const fuentes = [...new Set(ord.map((s) => s.fuente))];
     const puntos = Math.round(Math.min(100, ord[0].puntos + Math.min(15, ord.slice(1).reduce((t, s) => t + s.puntos * 0.15, 0)) + (fuentes.length - 1) * 8));
     // Etiqueta: la más corta de las que vienen de calendario o trends (suelen ser el «tema»)
-    const etiqueta = (ord.filter((s) => ['calendario', 'trends', 'x'].includes(s.fuente)).sort((a, b) => a.etiqueta.length - b.etiqueta.length)[0] || ord[0]).etiqueta;
+    // Etiqueta: la del calendario (es el «tema»); si no hay, la más corta de Trends y, si no, de X
+    const de = (f) => ord.filter((s) => s.fuente === f).sort((a, b) => a.etiqueta.length - b.etiqueta.length)[0];
+    const etiqueta = (de('calendario') || de('trends') || de('x') || ord[0]).etiqueta;
     const url = ord.find((s) => s.url && /mundodeportivo\.com/.test(s.url))?.url || null;
     return { id: norm(etiqueta).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60), etiqueta, puntos, fuentes, señales: ord.map(({ fichas: _f, lados: _l, ...s }) => s), url, md: ord.some((s) => s.md) };
   }).filter((c) => !fuera.has(norm(c.etiqueta))).sort((a, b) => b.puntos - a.puntos);
 }
 
-/** Texto para pegar en el CMS / Teams. */
-export const textoSeleccion = (sel) => sel.map((s) => s.etiqueta).join(' · ');
+/** Texto para pegar en Teams / el CMS: un tema por línea con su URL. */
+export const textoSeleccion = (sel) => sel.map((s) => `${s.etiqueta} — ${s.url || 'FALTA URL'}`).join('\n');
+/** HTML del bloque «Hoy interesa» (enlaces). */
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const htmlSeleccion = (sel) => sel.map((s) => (s.url ? `<a href="${esc(s.url)}">${esc(s.etiqueta)}</a>` : esc(s.etiqueta))).join(' · ');
+/** Solo URLs de mundodeportivo.com (o relativas del propio sitio). */
+export const urlValida = (u) => { const t = String(u || '').trim(); return /^https?:\/\/([a-z0-9-]+\.)*mundodeportivo\.com\//i.test(t) ? t.slice(0, 500) : null; };
