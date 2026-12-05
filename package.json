@@ -4,17 +4,24 @@
   "description": "Monitor de URLs sin enlaces de afiliación según normas por tipo de contenido, con panel de alertas y avisos a Microsoft Teams.",
   "type": "module",
   "private": true,
-  "engines": { "node": ">=22.5" },
+  "engines": {
+    "node": ">=22.5"
+  },
   "scripts": {
     "start": "node --no-warnings src/server.js",
     "check": "node --no-warnings src/cli.js check",
     "check:url": "node --no-warnings src/cli.js url",
     "test:teams": "node --no-warnings src/cli.js test-teams",
     "report": "node --no-warnings src/cli.js report",
-    "test": "node --no-warnings --test test/*.test.js"
+    "test": "node --no-warnings --test test/*.test.js",
+    "build:netlify": "node scripts/build-netlify.mjs",
+    "preview:netlify": "node --no-warnings scripts/preview-netlify.mjs"
   },
   "dependencies": {
     "cheerio": "^1.0.0",
     "yaml": "^2.6.0"
+  },
+  "optionalDependencies": {
+    "@netlify/blobs": "^8.1.0"
   }
 }

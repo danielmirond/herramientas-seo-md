@@ -4,3 +4,4 @@ data/
 config/rules.yaml
 *.zip
 captura-*.png
+dist/

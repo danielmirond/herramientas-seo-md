@@ -125,7 +125,16 @@ Para integrarlo en otros informes diarios:
 - `POST /api/report?date=AAAA-MM-DD&send=1` con `Authorization: Bearer $RUN_TOKEN`: generarlo desde otro sistema.
 - CLI: `npm run report` (ayer) · `npm run report 2026-12-04 -- --send`.
 
-## Integración con el Informe diario de MD
+## Pestaña «Afiliación» en el Informe diario de MD (Netlify)
+
+Versión sin servidor para integrarla como **pestaña aparte** en `informe-diario-md.netlify.app`: funciones de Netlify y Netlify Blobs, revisión por tandas cada 5 minutos, mismo diseño que el informe. Código en `src/netlify/` y guía en [`netlify-pestana/README.md`](netlify-pestana/README.md).
+
+```bash
+npm run build:netlify      # monta dist/informe-diario-md/ para copiar en el repo del informe
+npm run preview:netlify    # previsualiza la pestaña en http://localhost:8888/afiliacion
+```
+
+## Sección dentro del informe (alternativa)
 
 La sección «Afiliación» se sirve ya maquetada para el informe `informe-diario-md.netlify.app` (HTML con sus clases, Markdown, correo y «Copiar datos») en `GET /api/informe-diario/AAAA-MM-DD`. Instrucciones y módulo listo para pegar en [`integracion/informe-diario-md/`](integracion/informe-diario-md/README.md).
 
