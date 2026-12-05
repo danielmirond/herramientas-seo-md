@@ -225,6 +225,7 @@ export function normasPage({ m, rules }) {
     r.max_affiliate_links != null && `máximo ${r.max_affiliate_links}`,
     r.networks_any?.length && `de: ${r.networks_any.map(net).map(h).join(', ')}`,
     r.networks_all?.length && `obligatorias: ${r.networks_all.map(net).map(h).join(', ')}`,
+    r.recheck_hours && `revisar cada ${r.recheck_hours} h`,
   ].filter(Boolean).join(' · ') + (r.message ? `<div class="url">Mensaje: ${h(r.message)}</div>` : '');
   const mv = (id, dir, l) => `<form method="post" action="${B}/normas/${h(id)}/mover"><input type="hidden" name="dir" value="${dir}"><button aria-label="${dir === 'up' ? 'Subir' : 'Bajar'}">${l}</button></form>`;
   return `<section><h2>Normas de afiliación <span class="sub">qué tipos de URL deben llevar enlaces y cuántos · se evalúan de arriba abajo y gana la primera que coincide</span></h2>
@@ -273,6 +274,7 @@ ${prueba}
   ${f('Vale con alguna de estas redes', 'Sin marcar = vale cualquier red.', nets('networks_any'))}
   ${f('Redes obligatorias', 'Al menos un enlace de cada una.', nets('networks_all'))}
   ${f('Severidad', 'Alta y media se avisan en Teams.', sel('severity', r.severity || 'media', [['alta', 'Alta'], ['media', 'Media'], ['baja', 'Baja']]))}
+  ${f('Revisar cada (horas, opcional)', 'Para piezas que cambian mucho, como los directos: se vuelven a revisar cada X horas durante sus primeros días.', `<input type="number" name="recheck_hours" min="1" value="${h(r.recheck_hours ?? '')}" style="width:110px">`)}
   ${f('Mensaje para Redacción (opcional)', 'Sale en la alerta y en Teams. P. ej. «Añadir módulo de Amazon con 3 productos y rel=sponsored».', `<textarea name="message" rows="2">${h(r.message || '')}</textarea>`)}
   ${f('Estado', '', `<label style="font-weight:400"><input type="checkbox" name="active" value="1"${rule?.active === false ? '' : ' checked'}> Activa</label>`)}
   ${f('Prioridad', 'Menor número = se evalúa antes.', `<input type="number" name="position" value="${h(rule?.position ?? 5)}" style="width:110px">`)}

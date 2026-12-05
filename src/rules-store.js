@@ -109,6 +109,8 @@ export function formToRule(params, networks, existingIds = []) {
     severity: SEVERITIES.includes(params.get('severity')) ? params.get('severity') : 'media',
     message: (params.get('message') || '').trim(),
   };
+  const rh = int(params.get('recheck_hours'));
+  if (rh != null && !Number.isNaN(rh) && rh > 0) rules.recheck_hours = rh;
   if (!rules.networks_any.length) delete rules.networks_any;
   if (!rules.networks_all.length) delete rules.networks_all;
   if (!rules.message) delete rules.message;

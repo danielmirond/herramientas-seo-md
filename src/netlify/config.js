@@ -11,6 +11,7 @@
  *   TEAMS_REPORT_WEBHOOK_URL  (opcional) otro canal para el informe diario
  *   INFORME_URL           URL pública del informe (por defecto https://informe-diario-md.netlify.app)
  */
+export const DIRECTO_MOTOR = '/motor/(?:f1|motogp)/\\d{8}/\\d+/(?=(?:[^/]*-)?(?:en-)?directo[-.])(?=[^/]*(?:f1|formula-1|motogp|moto2|moto3|gp|gran-premio|libres|clasificacion|carrera|sprint|practica|test))';
 const lista = (v) => String(v || '').split(',').map((s) => s.trim()).filter(Boolean);
 const informe = (process.env.INFORME_URL || 'https://informe-diario-md.netlify.app').replace(/\/$/, '');
 
@@ -33,6 +34,7 @@ export default {
     interval_minutes: 60,
     recheck_after_hours: 24,
     recheck_open_alerts_hours: 3,
+    recheck_live_days: 3,         // piezas con «revisar cada» en su norma: durante cuántos días
     content_selectors: ['[itemprop=articleBody]', '.article-modules', '.article-body', 'article', 'main'],
     ignore_selectors: ['nav', 'footer', 'aside', '.related', '.newsletter', '.comments', '.outbrain', '.taboola'],
   },
@@ -50,12 +52,34 @@ export default {
     require_rel: ['sponsored'],
   },
   // Punto de partida (se editan en la pestaña Normas)
+  // Gana la primera que coincide: las más específicas, arriba.
   content_types: [
-    { id: 'guia-compra', name: 'Guía de compra / Comparativa', detect: { mode: 'any', url_patterns: ['/mejores-', 'comparativa'], title_keywords: ['mejores', 'comparativa', 'guía de compra'], schema_types: ['ItemList'] }, rules: { min_affiliate_links: 3, severity: 'alta' } },
+    {
+      id: 'directo-f1-motogp', name: 'Directo de F1 / MotoGP',
+      // /motor/f1|motogp/… con «directo» en el slug y una palabra de sesión o carrera.
+      // Deja fuera entrevistas como «…vemos-cosas-directo…».
+      detect: { mode: 'any', url_patterns: [DIRECTO_MOTOR] },
+      rules: { min_affiliate_links: 1, severity: 'alta', recheck_hours: 1,
+        message: 'Directo de F1/MotoGP: debe llevar el enlace de afiliación a la plataforma que lo emite (DAZN, Movistar Plus+…) con rel="sponsored".' },
+    },
+    {
+      id: 'horarios', name: 'Horarios / Dónde ver',
+      detect: { mode: 'any', url_patterns: ['/horarios/'],
+        title_keywords: ['dónde ver', 'dónde verlo', 'dónde verla', 'dónde seguir', 'a qué hora empieza', 'a qué hora juega', 'a qué hora es', 'horario y canal', 'horario, canal', 'canal y horario', 'por TV'] },
+      rules: { min_affiliate_links: 1, severity: 'alta', recheck_hours: 6,
+        message: 'Pieza de horarios: debe llevar el enlace de afiliación de la plataforma que emite el evento con rel="sponsored".' },
+    },
+    {
+      // Pausada: activarla en Normas si también se exige en el resto de directos
+      id: 'directo-otros', name: 'Directo (resto de deportes)', active: false,
+      detect: { mode: 'any', url_patterns: ['/\\d{8}/\\d+/(?:[^/]*-)?(?:en-)?directo[-.]'], schema_types: ['LiveBlogPosting'] },
+      rules: { min_affiliate_links: 1, severity: 'media', recheck_hours: 2 },
+    },
+    { id: 'guia-compra', name: 'Guía de compra / Comparativa', detect: { mode: 'any', url_patterns: ['/mejores-(?![^/]*(?:galeria|looks|imagenes|fotos))', 'comparativa'], title_keywords: ['comparativa', 'guía de compra', 'cuál comprar', 'calidad-precio', 'calidad precio'] }, rules: { min_affiliate_links: 3, severity: 'alta' } },
     { id: 'review', name: 'Review / Análisis de producto', detect: { mode: 'any', url_patterns: ['/analisis/', '/review/'], schema_types: ['Review', 'Product'] }, rules: { min_affiliate_links: 1, severity: 'alta' } },
-    { id: 'ofertas', name: 'Ofertas / Chollos', detect: { mode: 'any', title_keywords: ['oferta', 'chollo', 'descuento', 'black friday', 'rebajas', 'prime day'] }, rules: { min_affiliate_links: 2, severity: 'alta' } },
+    { id: 'ofertas', name: 'Ofertas / Chollos', detect: { mode: 'any', title_keywords: ['ofertas de', 'en oferta', 'chollo', 'black friday', 'cyber monday', 'rebajas', 'prime day'] }, rules: { min_affiliate_links: 2, severity: 'alta' } },
   ],
-  exclude: { url_patterns: ['/tag/', '/autor/', '/directo/'] },
+  exclude: { url_patterns: ['/tag/', '/autor/'] },
   teams: {
     enabled: Boolean(process.env.TEAMS_WEBHOOK_URL),
     webhook_url: '${TEAMS_WEBHOOK_URL}',

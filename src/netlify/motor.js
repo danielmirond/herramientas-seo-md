@@ -25,6 +25,8 @@ export const emptyState = () => ({
   ejecuciones: [], informes: {}, ultima_revision: null,
 });
 
+const SEMILLA_INICIAL = ['guia-compra', 'review', 'ofertas'];
+
 export class Afiliacion {
   constructor({ cfg, store, log = console, user = 'web' }) {
     this.cfg = cfg;
@@ -37,9 +39,22 @@ export class Afiliacion {
   /* ------------------------------ Normas ------------------------------ */
   async normas() {
     let list = await this.store.get('normas');
+    const seed = (t, position) => ({ ...t, position, active: t.active !== false, updated_by: 'configuración' });
     if (!Array.isArray(list)) {
-      list = this._yamlTypes.map((t, i) => ({ ...t, position: (i + 1) * 10, active: true, updated_by: 'configuración' }));
+      list = this._yamlTypes.map((t, i) => seed(t, (i + 1) * 10));
       await this.store.set('normas', list);
+      await this.store.set('normas_semilla', this._yamlTypes.map((t) => t.id));
+    } else {
+      // Normas nuevas de la configuración (p. ej. tras una actualización): se añaden
+      // una sola vez, arriba del todo. Las que el equipo borró no vuelven.
+      const known = (await this.store.get('normas_semilla')) || [...new Set([...list.map((r) => r.id), ...SEMILLA_INICIAL])];
+      const nuevas = this._yamlTypes.filter((t) => !known.includes(t.id) && !list.some((r) => r.id === t.id));
+      if (nuevas.length || !(await this.store.get('normas_semilla'))) {
+        const top = Math.min(0, ...list.map((r) => r.position));
+        nuevas.forEach((t, i) => list.push(seed(t, top - (nuevas.length - i) * 10)));
+        await this.store.set('normas', list);
+        await this.store.set('normas_semilla', [...new Set([...known, ...this._yamlTypes.map((t) => t.id)])]);
+      }
     }
     list.sort((a, b) => a.position - b.position || a.name.localeCompare(b.name));
     this.cfg.content_types = list.filter((r) => r.active !== false);
@@ -158,11 +173,17 @@ export class Afiliacion {
     return { action: 'ok' };
   }
 
+  /** Horas entre revisiones de una URL: las de su norma (recheck_hours) o las generales. */
+  recheckHours(rec) {
+    const t = rec?.content_type && this.cfg.content_types.find((x) => x.id === rec.content_type);
+    return t?.rules?.recheck_hours || this.cfg.crawl.recheck_after_hours || 24;
+  }
+
   needsCheck(st, item) {
     const prev = st.urls[item.url];
     if (!prev) return true;
     if (item.lastmod && (!prev.lastmod || item.lastmod > prev.lastmod)) return true;
-    return Date.now() - new Date(prev.last_checked).getTime() > (this.cfg.crawl.recheck_after_hours || 24) * H;
+    return Date.now() - new Date(prev.last_checked).getTime() > this.recheckHours(prev) * H;
   }
 
   /** Recoge las fuentes y crea la cola de la revisión. */
@@ -175,6 +196,15 @@ export class Afiliacion {
       if (a.status !== 'open' || queue.has(a.url)) continue;
       const rec = st.urls[a.url];
       if (!rec || Date.now() - new Date(rec.last_checked).getTime() > due) queue.set(a.url, { url: a.url, sources: ['recheck'] });
+    }
+    // Piezas vivas (directos…): su norma pide revisarlas cada pocas horas mientras
+    // sean recientes, aunque ya no salgan en el sitemap.
+    const vivas = (this.cfg.crawl.recheck_live_days || 3) * 24 * H;
+    for (const [url, rec] of Object.entries(st.urls)) {
+      if (queue.has(url) || isExcluded(url, this.cfg)) continue;
+      const t = rec.content_type && this.cfg.content_types.find((x) => x.id === rec.content_type);
+      if (!t?.rules?.recheck_hours || Date.now() - new Date(rec.first_seen).getTime() > vivas) continue;
+      if (Date.now() - new Date(rec.last_checked).getTime() > t.rules.recheck_hours * H) queue.set(url, { url, sources: ['recheck'], pageviews: rec.pageviews });
     }
     const todo = [...queue.values()]
       .sort((a, b) => (b.pageviews || 0) - (a.pageviews || 0) || String(b.lastmod).localeCompare(String(a.lastmod)))
