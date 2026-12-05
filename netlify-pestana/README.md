@@ -7,6 +7,20 @@ Añade a `informe-diario-md.netlify.app` dos pestañas al lado del archivo de in
 
 No necesitan otro servidor: todo funciona dentro de la misma app de Netlify y detrás de la misma contraseña.
 
+## Discover (`/discover`)
+
+Embebe la app de Discover Analytics que tenéis en Vercel dentro de la barra de herramientas, con un botón para abrirla aparte. `/discover/ruta` abre esa ruta de la app.
+
+1. Variable de entorno en Netlify: `DISCOVER_URL=https://vuestra-app.vercel.app`.
+2. Si sale en blanco, la app de Vercel no deja embeberse. En su proyecto, añade en `vercel.json`:
+   ```json
+   { "headers": [{ "source": "/(.*)", "headers": [
+     { "key": "Content-Security-Policy", "value": "frame-ancestors 'self' https://informe-diario-md.netlify.app" }
+   ] }] }
+   ```
+   y quita `X-Frame-Options: DENY` si lo tiene (en Next.js suele estar en `next.config.js → headers()`).
+3. Si la app de Vercel tiene contraseña o *Vercel Authentication*, dentro del iframe puede pedir el acceso o no cargar (cookies de terceros). Lo más sencillo es un *Protection Bypass* o dejarla detrás de su propio login con `SameSite=None; Secure`.
+
 ## Planificación de directos (`/pauta`)
 
 | Qué | Cómo |
@@ -44,6 +58,7 @@ Se guarda en Netlify Blobs (almacén `pauta`), una clave por mes. Si vuestra sem
    netlify/functions/afiliacion.mjs           ← Afiliación: páginas y API
    netlify/functions/afiliacion-revision.mjs  ← Afiliación: revisión programada cada 5 min
    netlify/functions/pauta.mjs                ← Planificación de directos
+   netlify/functions/discover.mjs             ← Discover (embebe la app de Vercel)
    ```
    Si vuestras funciones están en otra carpeta (mirad `functions` en `netlify.toml`), poned allí los dos `.mjs` y ajustad la ruta del `import`.
 
@@ -67,7 +82,7 @@ Se guarda en Netlify Blobs (almacén `pauta`), una clave por mes. Si vuestra sem
    ```html
    <h1><small>Mundo Deportivo · Herramientas del equipo SEO</small>Informes diarios de audiencia</h1>
    …
-   <nav class="tabs" aria-label="Herramientas del equipo SEO"><a href="/" class="on" aria-current="page">Informes de audiencia</a><a href="/afiliacion">Afiliación</a><a href="/pauta">Planificación de directos</a></nav>
+   <nav class="tabs" aria-label="Herramientas del equipo SEO"><a href="/" class="on" aria-current="page">Informes de audiencia</a><a href="/afiliacion">Afiliación</a><a href="/pauta">Planificación de directos</a><a href="/discover">Discover</a></nav>
    ```
    Para añadir más herramientas en el futuro, basta con otro `<a>` en esta barra (y en `TABS` de `herramientas-seo/netlify/ui.js`, que comparten las dos pestañas).
    y en su `<style>`:

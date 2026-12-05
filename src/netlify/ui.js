@@ -84,7 +84,7 @@ code{background:var(--chip);padding:1px 5px;border-radius:3px;font-size:12.5px}
 `;
 
 /** Pestañas de «Herramientas del equipo SEO». Para añadir una herramienta, una línea aquí y otra en la portada. */
-export const TABS = [['/', 'Informes de audiencia'], [B, 'Afiliación'], ['/pauta', 'Planificación de directos']];
+export const TABS = [['/', 'Informes de audiencia'], [B, 'Afiliación'], ['/pauta', 'Planificación de directos'], ['/discover', 'Discover']];
 export const tabs = (actual, etiqueta) => `<nav class="tabs" aria-label="Herramientas del equipo SEO">${TABS.map(([href, l]) => `<a href="${href}"${href === actual ? ' class="on" aria-current="page"' : ''}>${href === actual && etiqueta ? h(etiqueta) : l}</a>`).join('')}</nav>`;
 
 export function layout({ title, sub, body, msg, err, abiertas = 0 }) {

@@ -141,3 +141,15 @@ test('el histórico real de la hoja: fechas válidas, ids únicos y semanas comp
   assert.ok(sem.some((e) => e.tema === 'LaLiga | Barcelona - Atlético' && e.fecha === '2026-12-02' && e.retransmision === 'DAZN'));
   assert.ok(sem.some((e) => e.tema === 'F1 | GP Abu Dhabi | Carrera' && e.fecha === '2026-12-06'));
 });
+
+test('pestaña Discover: embebe la app de Vercel con las pestañas comunes', async () => {
+  const { handle } = await import('../src/discover/handler.js');
+  delete process.env.DISCOVER_URL;
+  assert.match(await handle(new Request('https://x/discover')).text(), /Falta la variable de entorno/);
+  process.env.DISCOVER_URL = 'https://discover-md.vercel.app/';
+  const t = await handle(new Request('https://x/discover/urls?dia=hoy')).text();
+  assert.match(t, /<iframe src="https:\/\/discover-md\.vercel\.app\/urls\?dia=hoy"/);
+  assert.match(t, /href="\/discover" class="on"/);
+  assert.match(t, /href="\/pauta"/);
+  delete process.env.DISCOVER_URL;
+});
