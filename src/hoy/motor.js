@@ -10,6 +10,7 @@ export const FUENTES = {
   trends: { label: 'Google Trends', clase: 'tr' },
   organico: { label: 'Search Console', clase: 'sc' },
   marfeel: { label: 'Marfeel', clase: 'mf' },
+  x: { label: 'X', clase: 'xx' },
 };
 
 const VACIAS = new Set(['real', 'club', 'de', 'del', 'la', 'el', 'los', 'las', 'en', 'y', 'vs', 'contra', 'hoy', 'directo', 'partido', 'donde', 'ver', 'hora', 'que', 'como', 'futbol', 'cf', 'fc', 'cd', 'ud', 'sd', 'gp', 'gran', 'premio', 'sobre', 'para', 'por', 'con', 'una', 'uno', 'tras', 'ultima', 'hora', 'noticias', 'mundo', 'deportivo', 'qualy', 'practice', 'carrera', 'sprint', 'libres', 'clasificacion', 'final']);
@@ -80,6 +81,16 @@ export function candidatosOrganico(items) {
   }));
 }
 
+/** Tendencias de X: por volumen de posts si lo hay; si no, por la posición en la lista. */
+export function candidatosX(items) {
+  return items.map((t) => ({
+    etiqueta: t.texto || t.nombre, fuente: 'x',
+    puntos: Math.round(t.posts ? Math.max(20, log(t.posts, 1e6) * 0.9) : Math.max(20, 70 - t.posicion * 2)),
+    detalle: `${t.nombre}${t.posts ? ` · ${t.posts.toLocaleString('es-ES')} posts` : ` · n.º ${t.posicion} en tendencias`}`,
+    url: null, md: false,
+  }));
+}
+
 export function candidatosMarfeel(items) {
   return items.map((m) => {
     const titulo = m.titulo || decodeURIComponent(String(m.url).split('/').pop() || '').replace(/\.html?$/, '').replace(/-/g, ' ');
@@ -123,7 +134,7 @@ export function combinar(señales, { descartados = [] } = {}) {
     const fuentes = [...new Set(ord.map((s) => s.fuente))];
     const puntos = Math.round(Math.min(100, ord[0].puntos + Math.min(15, ord.slice(1).reduce((t, s) => t + s.puntos * 0.15, 0)) + (fuentes.length - 1) * 8));
     // Etiqueta: la más corta de las que vienen de calendario o trends (suelen ser el «tema»)
-    const etiqueta = (ord.filter((s) => ['calendario', 'trends'].includes(s.fuente)).sort((a, b) => a.etiqueta.length - b.etiqueta.length)[0] || ord[0]).etiqueta;
+    const etiqueta = (ord.filter((s) => ['calendario', 'trends', 'x'].includes(s.fuente)).sort((a, b) => a.etiqueta.length - b.etiqueta.length)[0] || ord[0]).etiqueta;
     const url = ord.find((s) => s.url && /mundodeportivo\.com/.test(s.url))?.url || null;
     return { id: norm(etiqueta).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60), etiqueta, puntos, fuentes, señales: ord.map(({ fichas: _f, lados: _l, ...s }) => s), url, md: ord.some((s) => s.md) };
   }).filter((c) => !fuera.has(norm(c.etiqueta))).sort((a, b) => b.puntos - a.puntos);

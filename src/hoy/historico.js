@@ -17,9 +17,11 @@ const H2 = (n) => String(n).padStart(2, '0');
 export async function guardarFoto(store, r, { hora }) {
   const key = `foto:${r.dia}`;
   const f = (await store.get(key)) || { dia: r.dia, horas: {}, trends: {}, organico: {} };
+  f.x ||= {};
   f.horas[H2(hora)] = r.candidatos.slice(0, 30).map((c) => ({ e: c.etiqueta, p: c.puntos, f: c.fuentes, md: c.md ? 1 : 0 }));
   for (const t of r.fuentes?.trends || []) f.trends[t.titulo] = Math.max(f.trends[t.titulo] || 0, t.trafico || 0);
   for (const q of r.fuentes?.organico || []) f.organico[q.consulta] = Math.max(f.organico[q.consulta] || 0, q.clics || 0);
+  for (const t of r.fuentes?.x || []) f.x[t.nombre] = Math.max(f.x[t.nombre] || 0, t.posts || 51 - t.posicion);
   await store.set(key, f);
   return f;
 }

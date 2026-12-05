@@ -63,3 +63,25 @@ test('pestaña Hoy interesa: junta calendario + Trends + orgánico, elegir, orde
   const cache = await store.get('cache');
   assert.equal(cache.t, NOW);
 });
+
+test('tendencias de X: hashtags, API oficial y endpoint propio, y se juntan con el calendario', async () => {
+  const { parseTendenciasX, textoHashtag, leerX } = await import('../src/hoy/fuentes.js');
+  assert.equal(textoHashtag('#BarçaCelta'), 'Barça Celta');
+  assert.equal(textoHashtag('#AbuDhabiGP'), 'Abu Dhabi GP');
+  const api = { data: [{ trend_name: '#BarçaCelta', tweet_count: 85000 }, { trend_name: 'Lamine', tweet_count: 0 }] };
+  const t = parseTendenciasX(api);
+  assert.deepEqual(t.map((x) => [x.texto, x.posts, x.posicion]), [['Barça Celta', 85000, 1], ['Lamine', 0, 2]]);
+  let pedido;
+  const r = await leerX({ env: { X_BEARER_TOKEN: 'tok' }, fetchImpl: async (u, o) => { pedido = [u, o.headers.authorization]; return new Response(JSON.stringify(api)); } });
+  assert.match(pedido[0], /\/2\/trends\/by\/woeid\/23424950/);
+  assert.equal(pedido[1], 'Bearer tok');
+  assert.equal(r.items.length, 2);
+  const r2 = await leerX({ env: { X_TRENDS_URL: 'https://prov/x', X_ITEMS_PATH: 'res.lista', X_NAME_FIELD: 'n', X_COUNT_FIELD: 'v' }, fetchImpl: async () => new Response(JSON.stringify({ res: { lista: [{ n: 'Sorteo Champions', v: 1200 }] } })) });
+  assert.equal(r2.items[0].posts, 1200);
+  assert.equal((await leerX({ env: {} })).desactivada, 'Falta X_BEARER_TOKEN o X_TRENDS_URL');
+  const g = C.combinar([
+    ...C.candidatosCalendario([{ id: 'a', fecha: '2026-12-05', tema: 'LaLiga | Barcelona - Celta', inicio: '21:00' }], { ahoraMin: 1000 }),
+    ...C.candidatosX(t),
+  ]);
+  assert.deepEqual(g[0].fuentes.sort(), ['calendario', 'x']);
+});

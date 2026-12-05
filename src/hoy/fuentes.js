@@ -9,6 +9,10 @@
  *   MARFEEL_ENDPOINT        endpoint JSON con lo más visto ahora (Compass / Data API)
  *   MARFEEL_HEADERS         cabeceras en JSON, p. ej. {"Authorization":"Bearer …"}
  *   MARFEEL_ITEMS_PATH, MARFEEL_URL_FIELD, MARFEEL_TITLE_FIELD, MARFEEL_PV_FIELD  rutas de los campos
+ *   X_BEARER_TOKEN          token de la API de X (tendencias por ubicación: GET /2/trends/by/woeid/:id)
+ *   X_WOEID                 ubicación de las tendencias (España: 23424950)
+ *   X_TRENDS_URL            alternativa: endpoint JSON propio o de un proveedor con las tendencias de X
+ *   X_TRENDS_HEADERS, X_ITEMS_PATH, X_NAME_FIELD, X_COUNT_FIELD  cabeceras y rutas de los campos
  */
 import crypto from 'node:crypto';
 
@@ -128,4 +132,35 @@ export async function leerMarfeel({ env = process.env, fetchImpl = fetch } = {})
     })).filter((x) => x.url || x.titulo).sort((a, b) => b.pv - a.pv).slice(0, 40);
     return { items, error: null };
   } catch (e) { return { items: [], error: `Marfeel: ${e.message}` }; }
+}
+
+/* -------------------------------- Tendencias de X -------------------------------- */
+
+/** «#BarçaCelta» → «Barça Celta»: separa hashtags para poder juntarlos con otras fuentes. */
+export const textoHashtag = (t) => String(t).replace(/^#/, '').replace(/_/g, ' ').replace(/([a-zà-ÿ])([A-ZÀ-Þ])/g, '$1 $2').replace(/([a-zA-Zà-ÿ])(\d)/g, '$1 $2').trim();
+
+export function parseTendenciasX(json, { itemsPath = '', nameField = '', countField = '' } = {}) {
+  let arr = itemsPath ? pick(json, itemsPath) : (json?.data ?? json?.trends ?? json?.[0]?.trends ?? json);
+  if (!Array.isArray(arr)) return [];
+  return arr.map((t, i) => {
+    const nombre = String((nameField ? pick(t, nameField) : (t.trend_name ?? t.name ?? t.trend ?? t.title)) ?? '').trim();
+    const n = Number(countField ? pick(t, countField) : (t.tweet_count ?? t.tweet_volume ?? t.post_count ?? t.count)) || 0;
+    return { nombre, texto: textoHashtag(nombre), posts: n, posicion: i + 1 };
+  }).filter((t) => t.nombre).slice(0, 50);
+}
+
+/**
+ * Tendencias de X en España. Dos formas:
+ *  - API oficial de X con X_BEARER_TOKEN (requiere un plan de la API que incluya «trends»);
+ *  - X_TRENDS_URL: cualquier endpoint JSON (proveedor externo o scraper propio).
+ */
+export async function leerX({ env = process.env, fetchImpl = fetch } = {}) {
+  const url = env.X_TRENDS_URL || (env.X_BEARER_TOKEN ? `https://api.x.com/2/trends/by/woeid/${env.X_WOEID || '23424950'}?max_trends=50` : null);
+  if (!url) return { items: [], error: null, desactivada: 'Falta X_BEARER_TOKEN o X_TRENDS_URL' };
+  try {
+    const headers = { accept: 'application/json', 'user-agent': UA, ...(env.X_TRENDS_URL ? (env.X_TRENDS_HEADERS ? JSON.parse(env.X_TRENDS_HEADERS) : {}) : { authorization: `Bearer ${env.X_BEARER_TOKEN}` }) };
+    const res = await fetchImpl(url, { headers, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return { items: [], error: `X: HTTP ${res.status}${res.status === 403 ? ' (¿el plan de la API incluye tendencias?)' : ''}` };
+    return { items: parseTendenciasX(await res.json(), { itemsPath: env.X_ITEMS_PATH, nameField: env.X_NAME_FIELD, countField: env.X_COUNT_FIELD }), error: null };
+  } catch (e) { return { items: [], error: `X: ${e.message}` }; }
 }
