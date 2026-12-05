@@ -1,0 +1,108 @@
+/**
+ * Fuentes de «Hoy interesa»: Google Trends, Search Console, Marfeel y la pauta de directos.
+ * Cada lector devuelve { items, error } y nunca lanza: si una fuente falla, el resto sigue.
+ *
+ * Variables de entorno:
+ *   HOY_TRENDS_GEO          país de Google Trends (ES)
+ *   GSC_SERVICE_ACCOUNT     JSON de la cuenta de servicio con acceso de lectura a la propiedad
+ *   GSC_SITE                propiedad de Search Console (sc-domain:mundodeportivo.com)
+ *   MARFEEL_ENDPOINT        endpoint JSON con lo más visto ahora (Compass / Data API)
+ *   MARFEEL_HEADERS         cabeceras en JSON, p. ej. {"Authorization":"Bearer …"}
+ *   MARFEEL_ITEMS_PATH, MARFEEL_URL_FIELD, MARFEEL_TITLE_FIELD, MARFEEL_PV_FIELD  rutas de los campos
+ */
+import crypto from 'node:crypto';
+
+const UA = 'MD-HerramientasSEO/1.0 (+audiencias)';
+const pick = (obj, path) => (path ? path.split('.').reduce((o, k) => (o == null ? o : o[k]), obj) : obj);
+const tag = (xml, name) => { const m = xml.match(new RegExp(`<${name}>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?</${name}>`)); return m ? decode(m[1].trim()) : ''; };
+const decode = (s) => s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n));
+
+/* ------------------------------- Google Trends ------------------------------- */
+
+export function parseTrendsRss(xml) {
+  return [...String(xml).matchAll(/<item>([\s\S]*?)<\/item>/g)].map(([, it]) => ({
+    titulo: tag(it, 'title'),
+    trafico: Number(tag(it, 'ht:approx_traffic').replace(/[^0-9]/g, '')) || 0,
+    fecha: tag(it, 'pubDate'),
+    noticias: [...it.matchAll(/<ht:news_item>([\s\S]*?)<\/ht:news_item>/g)].map(([, n]) => ({
+      titulo: tag(n, 'ht:news_item_title'), fuente: tag(n, 'ht:news_item_source'), url: tag(n, 'ht:news_item_url'),
+    })),
+  })).filter((t) => t.titulo);
+}
+
+export async function leerTrends({ geo = process.env.HOY_TRENDS_GEO || 'ES', fetchImpl = fetch } = {}) {
+  try {
+    const res = await fetchImpl(`https://trends.google.com/trending/rss?geo=${encodeURIComponent(geo)}`, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return { items: [], error: `Google Trends: HTTP ${res.status}` };
+    return { items: parseTrendsRss(await res.text()), error: null };
+  } catch (e) { return { items: [], error: `Google Trends: ${e.message}` }; }
+}
+
+/* ------------------------------- Search Console ------------------------------ */
+
+const b64url = (b) => Buffer.from(b).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+
+async function tokenGoogle(sa, fetchImpl) {
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claims = b64url(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/webmasters.readonly', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }));
+  const firma = crypto.createSign('RSA-SHA256').update(`${head}.${claims}`).sign(sa.private_key);
+  const res = await fetchImpl('https://oauth2.googleapis.com/token', {
+    method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${head}.${claims}.${b64url(firma)}` }),
+  });
+  const j = await res.json();
+  if (!res.ok || !j.access_token) throw new Error(`token: ${j.error_description || j.error || res.status}`);
+  return j.access_token;
+}
+
+/**
+ * Consultas que suben: clics de hoy y ayer (datos frescos) frente a la media diaria de los
+ * 7 días anteriores. Devuelve [{consulta, clics, previo, crecimiento, url}].
+ */
+export async function leerSearchConsole({ hoy, sa = process.env.GSC_SERVICE_ACCOUNT, site = process.env.GSC_SITE, fetchImpl = fetch } = {}) {
+  if (!sa || !site) return { items: [], error: null, desactivada: 'Falta GSC_SERVICE_ACCOUNT / GSC_SITE' };
+  try {
+    const cuenta = typeof sa === 'string' ? JSON.parse(sa) : sa;
+    const token = await tokenGoogle(cuenta, fetchImpl);
+    const dia = (n) => new Date(Date.parse(`${hoy}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+    const q = async (startDate, endDate, dimensions = ['query']) => {
+      const r = await fetchImpl(`https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(site)}/searchAnalytics/query`, {
+        method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ startDate, endDate, dimensions, type: 'web', dataState: 'all', rowLimit: 500 }),
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error?.message || `HTTP ${r.status}`);
+      return j.rows || [];
+    };
+    const [ahora, antes, paginas] = await Promise.all([q(dia(-1), hoy), q(dia(-8), dia(-2)), q(dia(-1), hoy, ['query', 'page'])]);
+    const previo = new Map(antes.map((r) => [r.keys[0], r.clicks / 7]));
+    const urlDe = new Map();
+    for (const r of paginas) if (!urlDe.has(r.keys[0])) urlDe.set(r.keys[0], r.keys[1]);
+    const items = ahora.map((r) => {
+      const consulta = r.keys[0]; const clics = r.clicks / 2; const p = previo.get(consulta) || 0;
+      return { consulta, clics: Math.round(clics), previo: Math.round(p), crecimiento: p ? clics / p : null, url: urlDe.get(consulta) || null };
+    }).filter((x) => x.clics >= 20 && (x.crecimiento == null || x.crecimiento >= 1.5))
+      .sort((a, b) => b.clics * (b.crecimiento || 3) - a.clics * (a.crecimiento || 3)).slice(0, 60);
+    return { items, error: null };
+  } catch (e) { return { items: [], error: `Search Console: ${e.message}` }; }
+}
+
+/* ----------------------------------- Marfeel ---------------------------------- */
+
+export async function leerMarfeel({ env = process.env, fetchImpl = fetch } = {}) {
+  if (!env.MARFEEL_ENDPOINT) return { items: [], error: null, desactivada: 'Falta MARFEEL_ENDPOINT' };
+  try {
+    const headers = { accept: 'application/json', 'user-agent': UA, ...(env.MARFEEL_HEADERS ? JSON.parse(env.MARFEEL_HEADERS) : {}) };
+    const res = await fetchImpl(env.MARFEEL_ENDPOINT, { headers, signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return { items: [], error: `Marfeel: HTTP ${res.status}` };
+    const arr = pick(await res.json(), env.MARFEEL_ITEMS_PATH || '');
+    if (!Array.isArray(arr)) return { items: [], error: `Marfeel: «${env.MARFEEL_ITEMS_PATH}» no es una lista` };
+    const items = arr.map((it) => ({
+      url: String(pick(it, env.MARFEEL_URL_FIELD || 'url') || ''),
+      titulo: String(pick(it, env.MARFEEL_TITLE_FIELD || 'title') || ''),
+      pv: Number(pick(it, env.MARFEEL_PV_FIELD || 'pageViews')) || 0,
+    })).filter((x) => x.url || x.titulo).sort((a, b) => b.pv - a.pv).slice(0, 40);
+    return { items, error: null };
+  } catch (e) { return { items: [], error: `Marfeel: ${e.message}` }; }
+}

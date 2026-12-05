@@ -7,6 +7,19 @@ Añade a `informe-diario-md.netlify.app` dos pestañas al lado del archivo de in
 
 No necesitan otro servidor: todo funciona dentro de la misma app de Netlify y detrás de la misma contraseña.
 
+## Hoy interesa (`/hoy-interesa`)
+
+Candidatos para el bloque «Hoy interesa», ordenados por puntuación (0-100):
+
+| Fuente | Qué aporta | Configuración |
+|---|---|---|
+| Pauta de directos | Partidos y eventos de hoy, con peso por competición, equipos grandes y cercanía de la hora (en juego / empieza pronto / terminado) | Ninguna: sale de «Planificación de directos» |
+| Google Trends | Búsquedas en tendencia en España y si Mundo Deportivo ya sale entre las noticias | Ninguna (`HOY_TRENDS_GEO` para otro país) |
+| Search Console | Consultas con más clics hoy y ayer que crecen frente a la semana anterior, con la URL de MD que posiciona | `GSC_SERVICE_ACCOUNT` (JSON de una cuenta de servicio con permiso de lectura en la propiedad) y `GSC_SITE` (`sc-domain:mundodeportivo.com`) |
+| Marfeel | Lo más visto ahora | `MARFEEL_ENDPOINT`, `MARFEEL_HEADERS` y las rutas `MARFEEL_ITEMS_PATH`, `MARFEEL_URL_FIELD`, `MARFEEL_TITLE_FIELD`, `MARFEEL_PV_FIELD` |
+
+Cuando varias fuentes hablan de lo mismo (p. ej. el Barça - Celta en la pauta, en Trends y como consulta que sube en Search Console) se juntan en un solo candidato y sube. Se marca si MD ya tiene pieza o no (oportunidad). El equipo elige, ordena, renombra y copia la **selección del día** (queda guardada con quién la editó) y puede descartar candidatos. Las fuentes se consultan como mucho cada 10 minutos («Actualizar» fuerza). JSON en `/api/hoy-interesa`.
+
 ## Discover (`/discover`)
 
 Embebe la app de Discover Analytics que tenéis en Vercel dentro de la barra de herramientas, con un botón para abrirla aparte. `/discover/ruta` abre esa ruta de la app.
@@ -58,6 +71,7 @@ Se guarda en Netlify Blobs (almacén `pauta`), una clave por mes. Si vuestra sem
    netlify/functions/afiliacion.mjs           ← Afiliación: páginas y API
    netlify/functions/afiliacion-revision.mjs  ← Afiliación: revisión programada cada 5 min
    netlify/functions/pauta.mjs                ← Planificación de directos
+   netlify/functions/hoy-interesa.mjs         ← Hoy interesa
    netlify/functions/discover.mjs             ← Discover (embebe la app de Vercel)
    ```
    Si vuestras funciones están en otra carpeta (mirad `functions` en `netlify.toml`), poned allí los dos `.mjs` y ajustad la ruta del `import`.
@@ -82,7 +96,7 @@ Se guarda en Netlify Blobs (almacén `pauta`), una clave por mes. Si vuestra sem
    ```html
    <h1><small>Mundo Deportivo · Herramientas del equipo SEO</small>Informes diarios de audiencia</h1>
    …
-   <nav class="tabs" aria-label="Herramientas del equipo SEO"><a href="/" class="on" aria-current="page">Informes de audiencia</a><a href="/afiliacion">Afiliación</a><a href="/pauta">Planificación de directos</a><a href="/discover">Discover</a></nav>
+   <nav class="tabs" aria-label="Herramientas del equipo SEO"><a href="/" class="on" aria-current="page">Informes de audiencia</a><a href="/afiliacion">Afiliación</a><a href="/pauta">Planificación de directos</a><a href="/hoy-interesa">Hoy interesa</a><a href="/discover">Discover</a></nav>
    ```
    Para añadir más herramientas en el futuro, basta con otro `<a>` en esta barra (y en `TABS` de `herramientas-seo/netlify/ui.js`, que comparten las dos pestañas).
    y en su `<style>`:

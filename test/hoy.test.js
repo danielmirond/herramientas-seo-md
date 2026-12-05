@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHoyHandler } from '../src/hoy/handler.js';
+import { parseTrendsRss } from '../src/hoy/fuentes.js';
+import * as C from '../src/hoy/motor.js';
+import { memoryStore } from '../src/netlify/store.js';
+
+const RSS = `<?xml version="1.0"?><rss xmlns:ht="https://trends.google.com/trending/rss"><channel>
+<item><title>Barcelona - Celta</title><ht:approx_traffic>200.000+</ht:approx_traffic><pubDate>Sat, 05 Dec 2026 09:00:00 +0100</pubDate>
+<ht:news_item><ht:news_item_title>Barça - Celta, en directo</ht:news_item_title><ht:news_item_url>https://www.mundodeportivo.com/futbol/fc-barcelona/20261205/1/barca-celta-directo.html</ht:news_item_url><ht:news_item_source>Mundo Deportivo</ht:news_item_source></ht:news_item></item>
+<item><title>Lotería de Navidad</title><ht:approx_traffic>500.000+</ht:approx_traffic><ht:news_item><ht:news_item_title>x</ht:news_item_title><ht:news_item_url>https://www.as.com/x</ht:news_item_url><ht:news_item_source>AS</ht:news_item_source></ht:news_item></item>
+<item><title>Kimi Antonelli</title><ht:approx_traffic>20.000+</ht:approx_traffic></item>
+</channel></rss>`;
+
+test('Trends RSS y puntuación', () => {
+  const t = parseTrendsRss(RSS);
+  assert.equal(t.length, 3);
+  assert.equal(t[0].trafico, 200000);
+  assert.equal(t[0].noticias[0].fuente, 'Mundo Deportivo');
+  const c = C.candidatosTrends(t);
+  assert.ok(c[1].puntos > c[0].puntos && c[0].puntos > c[2].puntos);
+  assert.equal(c[0].md, true);
+});
+
+test('pestaña Hoy interesa: junta calendario + Trends + orgánico, elegir, ordenar y copiar', async () => {
+  const NOW = Date.parse('2026-12-05T16:00:00Z'); // 17:00 en Madrid
+  const pautaStore = memoryStore();
+  await pautaStore.set('meses', ['2026-12']);
+  await pautaStore.set('mes:2026-12', [
+    { id: '202612a', fecha: '2026-12-05', tema: 'Actualidad', inicio: '9:00 - 21:00' },
+    { id: '202612b', fecha: '2026-12-05', tema: 'LaLiga | Barcelona - Celta', inicio: '19:00', hora: '21:00', retransmision: 'Movistar' },
+    { id: '202612c', fecha: '2026-12-05', tema: 'Segunda División | Tenerife - Eldense', inicio: '20:30', hora: '21:00', retransmision: 'Movistar' },
+    { id: '202612d', fecha: '2026-12-05', tema: 'F1 | GP Abu Dhabi | Qualy', inicio: '14:30', hora: '15:00', retransmision: 'DAZN' },
+  ]);
+  const store = memoryStore();
+  const { handle } = createHoyHandler({ store, pautaStore, now: () => NOW, lectores: {
+    trends: async () => ({ items: parseTrendsRss(RSS), error: null }),
+    organico: async () => ({ items: [{ consulta: 'barça celta', clics: 4000, previo: 500, crecimiento: 8, url: 'https://www.mundodeportivo.com/futbol/x.html' }, { consulta: 'antonelli novia', clics: 900, previo: 0, crecimiento: null, url: null }], error: null }),
+    marfeel: async () => ({ items: [], error: null, desactivada: 'Falta MARFEEL_ENDPOINT' }),
+  } });
+  const get = async (p) => handle(new Request(`https://x${p}`));
+  const api = await (await get('/api/hoy-interesa')).json();
+  const top = api.candidatos[0];
+  assert.equal(top.etiqueta, 'Barcelona - Celta', 'calendario + Trends + orgánico arriba');
+  assert.deepEqual([...top.fuentes].sort(), ['calendario', 'organico', 'trends']);
+  assert.ok(api.candidatos.some((c) => c.etiqueta === 'Kimi Antonelli' && c.fuentes.includes('organico')), 'junta «antonelli novia» con la tendencia');
+  assert.ok(!api.candidatos.some((c) => /Actualidad/.test(c.etiqueta)));
+  const qualy = api.candidatos.find((c) => c.etiqueta.includes('Qualy'));
+  assert.ok(qualy.señales[0].detalle.includes('terminado'));
+  assert.equal(api.estado.marfeel.desactivada, 'Falta MARFEEL_ENDPOINT');
+
+  const post = (body) => handle(new Request('https://x/hoy-interesa/seleccion', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', authorization: `Basic ${Buffer.from('alba:x').toString('base64')}` }, body: new URLSearchParams({ dia: '2026-12-05', ...body }).toString() }));
+  await post({ accion: 'elegir', etiqueta: 'Barcelona - Celta', fuentes: 'calendario,trends' });
+  await post({ accion: 'elegir', etiqueta: 'Lotería de Navidad' });
+  await post({ accion: 'subir', i: '1' });
+  await post({ accion: 'renombrar', i: '1', etiqueta: 'Barça - Celta' });
+  await post({ accion: 'descartar', etiqueta: 'Tenerife · Eldense' });
+  const page = await (await get('/hoy-interesa')).text();
+  assert.match(page, /Lotería de Navidad · Barça - Celta/);
+  assert.match(page, /última edición: alba/);
+  assert.match(page, /href="\/hoy-interesa" class="on"/);
+  // caché: no vuelve a llamar a las fuentes en 10 minutos
+  const cache = await store.get('cache');
+  assert.equal(cache.t, NOW);
+});
