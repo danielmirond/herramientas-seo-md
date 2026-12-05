@@ -1,0 +1,168 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Trends Tracker · Hoy interesa · Mundo Deportivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#f6f6f3;--panel:#ffffff;--fg:#17202b;--muted:#5b6673;--line:#dfe3e8;--accent:#1d4f91;--accent-soft:#e7eef9;--pos:#1e7a4a;--neg:#b42318;--warn-bg:#fdf1e3;--warn-fg:#8a4b0c;--ok-bg:#e4f4ea;--ok-fg:#1e6b43;--bad-bg:#fbe9e7;--bad-fg:#b42318;--chip:#eef1f4;--font-d:"Barlow Condensed","Arial Narrow",sans-serif;--font-b:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme: dark){:root{--bg:#121619;--panel:#1a2026;--fg:#e8ecef;--muted:#9aa5b1;--line:#2b343d;--accent:#6b96d9;--accent-soft:#1f2c3f;--pos:#5fc48b;--neg:#f0786b;--warn-bg:#3a2a14;--warn-fg:#f1c68a;--ok-bg:#163424;--ok-fg:#9ad8b3;--bad-bg:#3b1d1a;--bad-fg:#f4a197;--chip:#262e36;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-b);font-size:15px;line-height:1.45;padding:0 max(16px,env(safe-area-inset-right,0px)) 56px max(16px,env(safe-area-inset-left,0px))}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:24px}.wrap>*{min-width:0}
+header{padding-block:28px 0;border-bottom:3px solid var(--accent)}
+h1{font-family:var(--font-d);font-weight:700;font-size:clamp(30px,5vw,44px);line-height:1;margin:0;text-wrap:balance}
+h1 small{display:block;font-size:.42em;font-weight:600;color:var(--accent);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+header p{margin:8px 0 0;color:var(--muted);font-size:13.5px;max-width:72ch}
+nav.tabs{display:flex;gap:2px;margin-top:18px;flex-wrap:wrap}
+nav.tabs a{font-family:var(--font-d);font-size:19px;font-weight:600;padding:7px 14px 6px;text-decoration:none;color:var(--muted);border-radius:6px 6px 0 0}
+nav.tabs a:hover{color:var(--fg);background:var(--chip)}
+nav.tabs a.on{color:#fff;background:var(--accent)}
+nav.sub{display:flex;gap:6px;flex-wrap:wrap;font-size:13.5px}
+nav.sub a{padding:5px 11px;border-radius:5px;text-decoration:none;color:var(--muted);border:1px solid transparent}
+nav.sub a:hover{border-color:var(--line);color:var(--fg)}nav.sub a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+h2{font-family:var(--font-d);font-weight:600;font-size:26px;margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+h2 .sub{font-family:var(--font-b);font-size:13px;font-weight:400;color:var(--muted)}
+h3{font-family:var(--font-d);font-weight:600;font-size:20px;margin:0 0 8px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0}
+.grid{display:grid;gap:14px}.kpis{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.dos{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;min-width:0}
+.kl{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.kv{font-family:var(--font-d);font-size:38px;font-weight:700;line-height:1.05;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.kv.neg{color:var(--neg)}.kv.pos{color:var(--pos)}
+.ks{font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.d{font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}.d.pos{color:var(--pos)}.d.neg{color:var(--neg)}.d.neu{color:var(--muted)}
+.muted{color:var(--muted)}.lead{font-size:16px;margin:0;max-width:72ch}.lead b{color:var(--accent)}
+.form{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end}
+label.campo{display:grid;gap:4px;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+input[type=date],input[type=text],input[type=url],input[type=number],select,textarea{font:inherit;font-size:14.5px;letter-spacing:0;text-transform:none;font-weight:400;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:7px 10px;min-height:38px}
+textarea{width:100%;min-height:0;resize:vertical}
+button,a.btn{font:inherit;font-size:14px;color:var(--fg);background:var(--chip);border:1px solid var(--line);border-radius:5px;padding:6px 11px;cursor:pointer;text-decoration:none;white-space:nowrap;display:inline-block}
+button:hover,a.btn:hover{border-color:var(--accent)}
+button.pri,a.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;padding:8px 16px}
+button.peligro{color:var(--neg)}
+.pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:3px;font-weight:600;white-space:nowrap}
+.pill.run{background:var(--accent-soft);color:var(--accent)}.pill.ok{background:var(--ok-bg);color:var(--ok-fg)}.pill.err{background:var(--warn-bg);color:var(--warn-fg)}
+.pill.sev-alta{background:var(--bad-bg);color:var(--bad-fg)}.pill.sev-media{background:var(--warn-bg);color:var(--warn-fg)}.pill.sev-baja{background:var(--chip);color:var(--muted)}
+.pill.st-resolved{background:var(--ok-bg);color:var(--ok-fg)}.pill.st-ignored,.pill.st-open{background:var(--chip);color:var(--muted)}
+.chip{display:inline-block;background:var(--chip);color:var(--muted);font-size:11.5px;padding:1px 7px;border-radius:3px}
+.linea{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.barra-p{height:6px;background:var(--chip);border-radius:3px;overflow:hidden;margin-top:8px}.barra-p i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.aviso{margin:0;padding:10px 14px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:6px;font-size:14px}
+.aviso.err{border-color:var(--neg);background:var(--bad-bg)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:1%}
+td.tit{min-width:260px}td.tit a{font-weight:500;text-decoration:none}td.tit a:hover{text-decoration:underline}
+.url{font-size:12px;color:var(--muted);word-break:break-all}
+ul.iss{margin:0;padding-left:16px}ul.iss li{margin:1px 0}
+.acc{display:flex;gap:6px;justify-content:flex-end}.acc form{margin:0}.acc button{font-size:13px;padding:4px 9px}
+.vacio{color:var(--muted);margin:0;padding:18px 0;text-align:center}
+.fila-campo{margin-bottom:14px}.fila-campo>label{font-weight:600;display:block;margin-bottom:4px;font-size:14px}.ayuda{font-size:12.5px;color:var(--muted);margin-top:3px}
+.redes label{display:inline-flex;gap:5px;margin:2px 12px 2px 0;font-size:14px}
+.bar-g:hover rect.v{fill:var(--fg)}
+code{background:var(--chip);padding:1px 5px;border-radius:3px;font-size:12.5px}
+.pie{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}.pie p{margin:4px 0;max-width:80ch}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:720px){.acc{justify-content:flex-start;flex-wrap:wrap}td.tit{min-width:200px}}
+
+.wrap{max-width:1180px}
+.cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:20px;align-items:start}
+@media (max-width:900px){.cols{grid-template-columns:1fr}}
+.cand{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 4px;border-bottom:1px solid var(--line)}
+.cand:last-child{border-bottom:0}
+.score{font-family:var(--font-d);font-size:30px;font-weight:700;line-height:1;text-align:center;font-variant-numeric:tabular-nums;color:var(--accent)}
+.score small{display:block;font-family:var(--font-b);font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-top:3px}
+.cand .et{font-weight:600;font-size:16px}
+.sen{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px;font-size:13px;color:var(--muted)}
+.f{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:3px;margin-right:6px}
+.f.cal{background:#e7eef9;color:#1d4f91}.f.tr{background:#e8f5e9;color:#1e6b43}.f.sc{background:#fdf1e3;color:#8a4b0c}.f.mf{background:#f1e8fb;color:#6b2fa3}.f.xx{background:#e9e9e9;color:#111}.f.manual{background:var(--chip);color:var(--muted)}
+@media (prefers-color-scheme: dark){.f.cal{background:#1f2c3f;color:#9fc0f0}.f.tr{background:#163424;color:#9ad8b3}.f.sc{background:#3a2a14;color:#f1c68a}.f.mf{background:#2c1f3d;color:#d3b2f5}.f.xx{background:#2a2a2a;color:#eee}}
+.md{font-size:11.5px;font-weight:600;color:var(--pos)}.nomd{font-size:11.5px;font-weight:600;color:var(--neg)}
+.cand form{margin:0}.cand .acc{display:flex;gap:6px}
+.sel ol{margin:0;padding:0;list-style:none;counter-reset:n}
+.sel li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);counter-increment:n}
+.sel li .u{grid-column:2/4;display:flex;gap:6px;align-items:center}
+.sel li .u input{flex:1;width:100%;min-height:0;padding:4px 7px;font-size:12.5px;color:var(--muted)}.sel li .u.falta input{border-color:var(--neg)}
+.sel li .u button{white-space:nowrap}.sel .anadir{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:10px}.sel .anadir input[name=url]{grid-column:1}.sel .anadir button{grid-row:1/3;grid-column:2}
+.sel .falta-n{color:var(--neg);font-size:13px;font-weight:600}
+.sel li::before{content:counter(n);font-family:var(--font-d);font-weight:700;font-size:18px;color:var(--accent)}
+.sel li form{margin:0;display:inline}.sel li button{font-size:12px;padding:2px 7px}
+.sel input[type=text]{width:100%;min-height:0;padding:4px 7px;font-size:14px}
+.fuentes{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
+.fuentes .ko{color:var(--neg)}
+.fut{font-size:11.5px;font-weight:600;color:#8a4b0c;background:#fdf1e3;padding:1px 7px;border-radius:3px}
+@media (prefers-color-scheme: dark){.fut{background:#3a2a14;color:#f1c68a}}
+.piezas{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px;font-size:13px}
+.piezas a{color:var(--fg)}.f.md-f{background:#e3f4ea;color:#17603a}
+@media (prefers-color-scheme: dark){.f.md-f{background:#163424;color:#9ad8b3}}
+.copiar{width:100%;font-family:var(--font-b);font-size:14px}
+
+.wrap{max-width:1180px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th{text-align:left;font-weight:600;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line)}
+table.t td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.ok{color:var(--pos);font-weight:600}.ko{color:var(--neg);font-weight:600}
+.anos{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12.5px}
+.cols2{display:grid;grid-template-columns:minmax(0,3fr) minmax(260px,2fr);gap:20px;align-items:start}
+@media (max-width:900px){.cols2{grid-template-columns:1fr}}
+.curva{width:100%;height:180px;display:block}
+.curva rect{fill:var(--accent)}.curva rect.pico{fill:var(--neg)}
+.curva text{font-size:10px;fill:var(--muted);font-family:var(--font-b)}
+.mom{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}
+.mom div{border:1px solid var(--line);border-radius:6px;padding:10px}
+.mom b{font-family:var(--font-d);font-size:20px}
+</style></head><body><div style="background:#fff4d6;color:#5a4300;border-bottom:1px solid #e9d38a;padding:8px 16px;font:13.5px/1.4 'IBM Plex Sans',system-ui;text-align:center">Demo navegable con datos de ejemplo (pauta real; Trends, Search Console, X y Marfeel simulados). Guardar, elegir o importar no hace nada aquí.</div><div class="wrap">
+<header><h1><small>Mundo Deportivo · Herramientas del equipo SEO</small>Hoy interesa</h1><p>Importa el histórico del Trends Tracker (Google Trends de España guardado dos veces al día) para encontrar eventos deportivos y citas no deportivas que fueron tendencia y no estaban en la pauta, y aprender con cuántos días de antelación empieza a buscarse cada directo.</p><nav class="tabs" aria-label="Herramientas del equipo SEO"><a href="informes.html">Informes de audiencia</a><a href="afiliacion.html">Afiliación</a><a href="pauta.html">Planificación de directos</a><a href="index.html" class="on" aria-current="page">Hoy interesa</a><a href="discover.html">Discover</a></nav></header>
+<nav class="sub" aria-label="Hoy interesa"><a href="index.html">Candidatos ahora</a><a href="hoy-interesa-anticipar.html">Anticipar</a><a href="hoy-interesa-cuando.html">¿Cuándo interesa…?</a><a href="hoy-interesa-tracker.html" class="on" aria-current="page">Trends Tracker</a></nav>
+
+<section class="panel"><h2>1 · Exporta del tracker</h2>
+<p class="muted" style="margin-top:0">En el Trends Tracker, pestaña «SQL», pega esta consulta, ejecútala y descarga la tabla como CSV (icono de descarga al pasar por encima).</p>
+<textarea class="copiar" id="cp-sql" rows="5" readonly onclick="this.select()" style="font-family:ui-monospace,monospace;font-size:12.5px">SELECT date(fetched_at) AS fecha, term, MAX(traffic_bucket_value) AS trafico, category, entity_kind
+FROM snapshots
+WHERE geo = &#39;ES&#39;
+GROUP BY fecha, term
+ORDER BY fecha;</textarea>
+<button type="button" onclick="navigator.clipboard.writeText(document.getElementById('cp-sql').value);this.textContent='Copiada'">Copiar consulta</button>
+</section>
+<section class="panel"><h2>2 · Pega o sube el CSV</h2>
+<form method="post" action="/hoy-interesa/tracker" class="form" style="display:grid;gap:8px">
+<input type="file" accept=".csv,.tsv,text/csv" onchange="const r=new FileReader();r.onload=()=>{this.form.datos.value=r.result};r.readAsText(this.files[0])" aria-label="Archivo CSV">
+<textarea name="datos" rows="6" placeholder="fecha,term,trafico,category,entity_kind&#10;2026-05-22,gp monaco,20000,Sports,EVENT" required style="font-family:ui-monospace,monospace;font-size:12.5px"></textarea>
+<div><button class="pri">Analizar</button></div></form>
+<p class="muted">Última importación: 13 filas del mar, 12 may 2026 al lun, 30 nov 2026 · 11 episodios · 1 directos de la pauta reconocidos · 9 propuestas · por web</p>
+</section>
+<section class="panel"><h2>Propuestas · Deportes <span class="sub">eventos deportivos que fueron tendencia y no estaban en la pauta · 2</span></h2>
+<table class="t"><thead><tr><th>Tema</th><th>Próxima vez</th><th></th></tr></thead><tbody><tr><td><b>final roland garros</b><div class="anos">tendencia del dom, 7 jun al dom, 7 jun 2026 · pico dom, 7 jun (200.000+ búsquedas)</div></td>
+<td>hacia el <b>lun, 7 jun 2027</b><div class="anos">empezó 0 días antes del pico</div></td>
+<td style="text-align:right"><a class="btn" href="#" data-demo="/pauta/nuevo?fecha=2027-06-07&tema=final+roland+garros&notas=Del+Trends+Tracker%3A+pico+el+2026-06-07+con+200000%2B+b%C3%BAsquedas%3B+empez%C3%B3+0+d%C3%ADas+antes.">+ A la planificación</a></td></tr><tr><td><b>final wimbledon</b><div class="anos">tendencia del dom, 12 jul al dom, 12 jul 2026 · pico dom, 12 jul (200.000+ búsquedas)</div></td>
+<td>hacia el <b>lun, 12 jul 2027</b><div class="anos">empezó 0 días antes del pico</div></td>
+<td style="text-align:right"><a class="btn" href="#" data-demo="/pauta/nuevo?fecha=2027-07-12&tema=final+wimbledon&notas=Del+Trends+Tracker%3A+pico+el+2026-07-12+con+200000%2B+b%C3%BAsquedas%3B+empez%C3%B3+0+d%C3%ADas+antes.">+ A la planificación</a></td></tr></tbody></table></section><section class="panel"><h2>Propuestas · No deportivas <span class="sub">citas con fecha (fiestas, sorteos, galas, consumo…) que fueron tendencia y no estaban en la pauta · 7</span></h2>
+<table class="t"><thead><tr><th>Tema</th><th>Próxima vez</th><th></th></tr></thead><tbody><tr><td><b>black friday</b><div class="anos">tendencia del vie, 27 nov al vie, 27 nov 2026 · pico vie, 27 nov (1.000.000+ búsquedas)</div></td>
+<td><b>vie, 26 nov 2027</b><div class="anos">Black Friday (calendario) · empezó 0 días antes del pico</div></td>
+<td style="text-align:right"><a class="btn" href="#" data-demo="/pauta/nuevo?fecha=2027-11-26&tema=black+friday&notas=Del+Trends+Tracker%3A+pico+el+2026-11-27+con+1000000%2B+b%C3%BAsquedas%3B+empez%C3%B3+0+d%C3%ADas+antes.">+ A la planificación</a></td></tr><tr><td><b>eurovision 2026</b><div class="anos">tendencia del mar, 12 may al sáb, 16 may 2026 · pico sáb, 16 may (500.000+ búsquedas)</div></td>
+<td>hacia el <b>sáb, 15 may 2027</b><div class="anos">Eurovisión: final (calendario) · empezó 4 días antes del pico</div></td>
+<td style="text-align:right"><a class="btn" href="#" data-demo="/pauta/nuevo?fecha=2027-05-15&tema=eurovision+2026&notas=Del+Trends+Tracker%3A+pico+el+2026-05-16+con+500000%2B+b%C3%BAsquedas%3B+empez%C3%B3+4+d%C3%ADas+antes.">+ A la planificación</a></td></tr><tr><td><b>cambio de hora</b><div class="anos">tendencia del dom, 25 oct al dom, 25 oct 2026 · pico dom, 25 oct (500.000+ búsquedas)</div></td>
+<td><b>dom, 28 mar 2027</b><div class="anos">Cambio de hora (horario de verano) (calendario) · empezó 0 días antes del pico</div></td>
+<td style="text-align:right"><a class="btn" href="#" data-demo="/pauta/nuevo?fecha=2027-03-28&tema=cambio+de+hora&notas=Del+Trends+Tracker%3A+pico+el+2026-10-25+con+500000%2B+b%C3%BAsquedas%3B+empez%C3%B3+0+d%C3%ADas+antes.">+ A la planificación</a></td></tr><tr><td><b>perseidas</b><div class="anos">tendencia del mié, 12 ago al mié, 12 ago 2026 · pico mié, 12 ago (200.000+ búsquedas)</div></td>
+<td><b>jue, 12 ago 2027</b><div class="anos">Perseidas (calendario) · empezó 0 días antes del pico</div></td>
+<td style="text-align:right"><a class="btn" href="#" data-demo="/pauta/nuevo?fecha=2027-08-12&tema=perseidas&notas=Del+Trends+Tracker%3A+pico+el+2026-08-12+con+200000%2B+b%C3%BAsquedas%3B+empez%C3%B3+0+d%C3%ADas+antes.">+ A la planificación</a></td></tr><tr><td><b>cyber monday</b><div class="anos">tendencia del lun, 30 nov al lun, 30 nov 2026 · pico lun, 30 nov (200.000+ búsquedas)</div></td>
+<td><b>lun, 29 nov 2027</b><div class="anos">Cyber Monday (calendario) · empezó 0 días antes del pico</div></td>
+<td style="text-align:right"><a class="btn" href="#" data-demo="/pauta/nuevo?fecha=2027-11-29&tema=cyber+monday&notas=Del+Trends+Tracker%3A+pico+el+2026-11-30+con+200000%2B+b%C3%BAsquedas%3B+empez%C3%B3+0+d%C3%ADas+antes.">+ A la planificación</a></td></tr><tr><td><b>noche de san juan</b><div class="anos">tendencia del mar, 23 jun al mié, 24 jun 2026 · pico mar, 23 jun (100.000+ búsquedas)</div></td>
+<td><b>mié, 23 jun 2027</b><div class="anos">Noche de San Juan (calendario) · empezó 0 días antes del pico</div></td>
+<td style="text-align:right"><a class="btn" href="#" data-demo="/pauta/nuevo?fecha=2027-06-23&tema=noche+de+san+juan&notas=Del+Trends+Tracker%3A+pico+el+2026-06-23+con+100000%2B+b%C3%BAsquedas%3B+empez%C3%B3+0+d%C3%ADas+antes.">+ A la planificación</a></td></tr><tr><td><b>premios emmy</b><div class="anos">tendencia del dom, 20 sept al dom, 20 sept 2026 · pico dom, 20 sept (50.000+ búsquedas)</div></td>
+<td>hacia el <b>dom, 19 sept 2027</b><div class="anos">Premios Emmy (calendario) · empezó 0 días antes del pico</div></td>
+<td style="text-align:right"><a class="btn" href="#" data-demo="/pauta/nuevo?fecha=2027-09-19&tema=premios+emmy&notas=Del+Trends+Tracker%3A+pico+el+2026-09-20+con+50000%2B+b%C3%BAsquedas%3B+empez%C3%B3+0+d%C3%ADas+antes.">+ A la planificación</a></td></tr></tbody></table></section>
+<section class="panel"><h2>Directos de la pauta que ya fueron tendencia <span class="sub">con cuántos días de antelación empezó a buscarse · 1</span></h2>
+<table class="t"><thead><tr><th>Directo</th><th>Fecha</th><th>Tendencia desde</th><th>Búsquedas</th></tr></thead><tbody><tr><td><b>San Fermín 2025 | Chupinazo</b><div class="anos">chupinazo san fermin</div></td><td>lun, 6 jul 2026</td><td><b>0 días antes</b><div class="anos">lun, 6 jul</div></td><td class="anos">200.000+</td></tr></tbody></table>
+<p class="muted">Esto alimenta «fue tendencia N días antes» en Anticipar para el año que viene.</p></section>
+<footer class="pie"><p>Un episodio son los días seguidos (con huecos de hasta 4 días) en que un término estuvo en tendencia. Se reconoce un directo de la pauta si cae entre el primer día en tendencia y 30 días después y nombra lo mismo (en partidos, a los dos equipos). Se propone lo deportivo (categoría Sports, o un evento con pinta de competición) con más de 2.000 búsquedas, y lo no deportivo que tiene fecha (tipo EVENT, o fiestas, sorteos, galas, rebajas…) con más de 5.000.</p></footer>
+</div><script>{const M={"":"informes.html","/afiliacion":"afiliacion.html","/afiliacion/alerta/1":"afiliacion-alerta-1.html","/afiliacion/alerta/2":"afiliacion-alerta-2.html","/afiliacion/alerta/3":"afiliacion-alerta-3.html","/afiliacion/alerta/4":"afiliacion-alerta-4.html","/afiliacion/alerta/5":"afiliacion-alerta-5.html","/afiliacion/ejecuciones":"afiliacion-ejecuciones.html","/afiliacion/informes":"afiliacion-informes.html","/afiliacion/normas":"afiliacion-normas.html","/pauta":"pauta.html","/pauta?semana=2026-11-24":"pauta-semana-2026-11-24.html","/pauta?semana=2026-12-08":"pauta-semana-2026-12-08.html","/pauta/buscar":"pauta-buscar.html","/pauta/buscar?q=abu+dhabi":"pauta-buscar-q-abu-dhabi.html","/pauta/buscar?q=clasico":"pauta-buscar-q-clasico.html","/pauta/importar":"pauta-importar.html","/pauta/nuevo":"pauta-nuevo.html","/pauta/202612haf256ea4e2":"pauta-202612haf256ea4e2.html","/pauta/202612h6823da15d1":"pauta-202612h6823da15d1.html","/pauta/202612h330382f4ac":"pauta-202612h330382f4ac.html","/pauta/202612hb3458552bb":"pauta-202612hb3458552bb.html","/hoy-interesa":"index.html","/hoy-interesa/anticipar":"hoy-interesa-anticipar.html","/hoy-interesa/anticipar?dias=30":"hoy-interesa-anticipar-dias-30.html","/hoy-interesa/anticipar?dias=60":"hoy-interesa-anticipar-dias-60.html","/hoy-interesa/cuando":"hoy-interesa-cuando.html","/hoy-interesa/tracker":"hoy-interesa-tracker.html","/hoy-interesa/cuando?q=abu+dhabi":"hoy-interesa-cuando-q-abu-dhabi.html","/hoy-interesa/cuando?q=sorteo+champions":"hoy-interesa-cuando-q-sorteo-champions.html","/hoy-interesa/cuando?q=loteria+navidad":"hoy-interesa-cuando-q-loteria-navidad.html","/hoy-interesa/cuando?q=vuelta+espana":"hoy-interesa-cuando-q-vuelta-espana.html","/hoy-interesa/cuando?q=us+open":"hoy-interesa-cuando-q-us-open.html","/hoy-interesa/cuando?q=gp+monaco":"hoy-interesa-cuando-q-gp-monaco.html","/hoy-interesa/cuando?q=sorteo+copa+del+rey":"hoy-interesa-cuando-q-sorteo-copa-del-rey.html","/discover":"discover.html"};
+const k=(u)=>{const x=new URL(u,'http://a');const q=[...x.searchParams].filter(([a])=>a!=='dia'&&a!=='actualizar').sort().map(([a,v])=>a+'='+v.toLowerCase().replace(/ /g,'+')).join('&');return x.pathname.replace(/\/+$/,'')+(q?'?'+q:'')};
+const t=document.createElement('div');t.style.cssText='position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1d2733;color:#fff;padding:10px 16px;border-radius:8px;font:14px system-ui;z-index:99;max-width:90vw;display:none';document.body.appendChild(t);
+const aviso=(m)=>{t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',3200)};
+document.addEventListener('click',(e)=>{const a=e.target.closest('a[data-demo]');if(a){e.preventDefault();aviso('Demo: este enlace funciona en la app real ('+a.dataset.demo+').')}});
+document.addEventListener('submit',(e)=>{e.preventDefault();const f=e.target;if((f.method||'get').toLowerCase()==='get'){const u=new URL(f.getAttribute('action')||location.pathname,'http://a');for(const [a,v] of new FormData(f))if(v)u.searchParams.set(a,v);const d=M[k(u.pathname+u.search)];if(d){location.href=d;return}aviso('Demo: en la app real esta búsqueda consulta los datos en vivo. Prueba con los ejemplos.');return}aviso('Demo: en la app real esto se guarda (y queda quién lo hizo).')},true);
+document.querySelectorAll('select[onchange]').forEach((s)=>s.removeAttribute('onchange'));
+document.querySelectorAll('input[onchange]').forEach((s)=>s.removeAttribute('onchange'));}</script></body></html>
