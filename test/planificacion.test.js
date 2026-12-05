@@ -39,7 +39,7 @@ test('modelo: semanas como la hoja (martes a lunes), horas e importación', () =
 
 test('pestaña de planificación: importar, ver semana, editar, estado, copiar semana, CSV y API', async () => {
   const store = memoryStore();
-  const { handle } = createPautaHandler({ store, now: () => NOW });
+  const { handle } = createPautaHandler({ store, now: () => NOW, historico: async () => [] });
   const S = 'https://informe-diario-md.netlify.app';
   const auth = { authorization: `Basic ${Buffer.from('ana:x').toString('base64')}` };
   const get = (p) => handle(new Request(S + p, { headers: auth }));
@@ -88,4 +88,56 @@ test('pestaña de planificación: importar, ver semana, editar, estado, copiar s
   r = await post(`/pauta/${carrera.id}/borrar`, {});
   api = await (await get('/api/pauta?semana=2026-12-04')).json();
   assert.equal(api.directos.length, 5);
+});
+
+test('histórico de la hoja: se carga una vez, por meses, y se puede buscar', async () => {
+  const store = memoryStore();
+  const hist = [
+    { id: '202208habc', fecha: '2022-08-12', tema: 'LaLiga | Osasuna - Sevilla', inicio: '20:30', hora: '21:00', retransmision: 'Movistar', estado: 'historico', color_hoja: '#e06666' },
+    { id: '202405hdef', fecha: '2024-05-12', tema: 'LaLiga | Barcelona - Real Sociedad', inicio: '20:30', hora: '21:00', retransmision: 'DAZN', estado: 'confirmado', seccion: 'Helena' },
+    { id: '202612hghi', fecha: '2026-12-02', tema: 'LaLiga | Barcelona - Atlético', inicio: '19:30', hora: '21:30', retransmision: 'DAZN', estado: 'confirmado' },
+  ];
+  let llamadas = 0;
+  const { handle } = createPautaHandler({ store, now: () => NOW, historico: async () => { llamadas++; return hist; } });
+  const get = (p) => handle(new Request(`https://x${p}`));
+  let page = await (await get('/pauta')).text();
+  assert.match(page, /Cargado el histórico de la hoja: 3 filas/);
+  assert.match(page, /LaLiga \| Barcelona - Atlético/);
+  await get('/pauta');
+  assert.equal(llamadas, 1, 'solo la primera vez');
+  assert.deepEqual(await store.get('meses'), ['2022-08', '2024-05', '2026-12']);
+  assert.equal((await store.get('mes:2024-05')).length, 1);
+
+  page = await (await get('/pauta?mes=2022-08')).text();
+  assert.match(page, /2\/8 - 8\/8/);
+  page = await (await get('/pauta?semana=2022-08-12')).text();
+  assert.match(page, /Osasuna - Sevilla/);
+  assert.match(page, /class="dot" style="background:#e06666"/);
+  assert.match(page, /Agosto de 2022/, 'selector de mes');
+
+  page = await (await get('/pauta/buscar?q=barcelona')).text();
+  assert.match(page, /<b>2 directos<\/b>/);
+  page = await (await get('/pauta/buscar?q=barcelona&desde=2024-01-01&hasta=2024-12-31')).text();
+  assert.match(page, /<b>1 directos<\/b>/);
+  const csv = await (await get('/pauta/buscar?q=helena&formato=csv')).text();
+  assert.match(csv, /Barcelona - Real Sociedad/);
+
+  // editar cambiando de mes: se mueve de clave
+  const r = await handle(new Request('https://x/pauta/guardar', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ id: '202405hdef', fecha: '2024-06-02', tema: 'LaLiga | Barcelona - Real Sociedad', inicio: '20:30', estado: 'confirmado' }).toString() }));
+  assert.equal(r.status, 303);
+  assert.equal((await store.get('mes:2024-05')).length, 0);
+  assert.equal((await store.get('mes:2024-06'))[0].tema, 'LaLiga | Barcelona - Real Sociedad');
+  assert.ok(!(await store.get('meses')).includes('2024-05'));
+});
+
+test('el histórico real de la hoja: fechas válidas, ids únicos y semanas completas', async () => {
+  const { default: hist } = await import('../src/planificacion/historico.json', { with: { type: 'json' } });
+  assert.ok(hist.length > 13000);
+  assert.equal(new Set(hist.map((e) => e.id)).size, hist.length);
+  assert.ok(hist.every((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.fecha) && e.id.startsWith(e.fecha.slice(0, 7).replace('-', ''))));
+  assert.equal(hist[0].fecha, '2022-08-01');
+  // Una semana conocida: la del 1 al 7 de diciembre de 2026
+  const sem = hist.filter((e) => e.fecha >= '2026-12-01' && e.fecha <= '2026-12-07');
+  assert.ok(sem.some((e) => e.tema === 'LaLiga | Barcelona - Atlético' && e.fecha === '2026-12-02' && e.retransmision === 'DAZN'));
+  assert.ok(sem.some((e) => e.tema === 'F1 | GP Abu Dhabi | Carrera' && e.fecha === '2026-12-06'));
 });

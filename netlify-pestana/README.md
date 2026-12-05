@@ -19,9 +19,12 @@ No necesitan otro servidor: todo funciona dentro de la misma app de Netlify y de
 | En directo | Lo que está en emisión ahora se resalta |
 | Importar de la hoja | Selecciona en la hoja desde la cabecera hasta el último directo, cópialo y pégalo. Vista previa, detección de duplicados y opción de sustituir los días importados |
 | Copiar semana anterior | En una semana vacía, copia la anterior como pendiente de confirmación y sin URL |
+| Buscar | Todo el histórico por equipo, competición o responsable, filtrando por retransmisión, estado y fechas; exporta CSV |
 | Exportar | CSV (Excel en español), calendario `.ics` para Outlook/Teams, imprimir, y JSON en `/api/pauta?semana=AAAA-MM-DD` (o `?desde=…&hasta=…`) |
 
-Se guarda en Netlify Blobs (almacén `pauta`). Las filas de más de 180 días se borran solas. Si vuestra semana empieza otro día, define `PAUTA_INICIO_SEMANA` (0 domingo, 1 lunes, 2 martes…).
+**Histórico**: el paquete trae toda la hoja (224 semanas, 13.907 directos desde el 1 de agosto de 2022) y se carga sola la primera vez que alguien abre `/pauta`. Se conserva el estado por color (verde → confirmado, amarillo → pendiente, naranja → no planificado); el resto queda como «Histórico» con un punto del color que tenía la fila en la hoja. Para moverse por él: «Ir a un mes…» y **Buscar en el histórico** (por equipo, competición, responsable, retransmisión, estado y fechas, con CSV).
+
+Se guarda en Netlify Blobs (almacén `pauta`), una clave por mes. Si vuestra semana empieza otro día, define `PAUTA_INICIO_SEMANA` (0 domingo, 1 lunes, 2 martes…).
 
 | Ruta | Qué es |
 |---|---|

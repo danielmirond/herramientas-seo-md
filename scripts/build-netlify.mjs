@@ -9,7 +9,7 @@ const LIB = [
   'analyzer.js', 'checker.js', 'fetcher.js', 'config-core.js', 'rules-store.js', 'reports.js',
   'sources/index.js', 'sources/sitemap.js', 'sources/rss.js', 'sources/marfeel.js', 'notifier/teams.js',
   'netlify/motor.js', 'netlify/store.js', 'netlify/ui.js', 'netlify/handler.js', 'netlify/config.js',
-  'pauta.js', 'planificacion/modelo.js', 'planificacion/ui.js', 'planificacion/handler.js',
+  'pauta.js', 'planificacion/modelo.js', 'planificacion/ui.js', 'planificacion/handler.js', 'planificacion/historico.json',
 ];
 fs.rmSync(OUT, { recursive: true, force: true });
 for (const f of LIB) {

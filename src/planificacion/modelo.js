@@ -4,19 +4,32 @@
  */
 import { parsePauta, norm } from '../pauta.js';
 
+export { norm };
+
 export const ESTADOS = {
   pendiente: { label: 'Pendiente de confirmación', clase: 'pend' },
   no_planificado: { label: 'No planificado anteriormente', clase: 'nopl' },
   confirmado: { label: 'Confirmado', clase: 'conf' },
+  historico: { label: 'Histórico (sin estado en la hoja)', clase: 'hist' },
 };
+
+/** Id con el mes delante (AAAAMM…): permite saber en qué mes está guardado sin buscar. */
+export const nuevoId = (fecha) => `${String(fecha || '').slice(0, 7).replace('-', '') || '000000'}${Date.now().toString(36).slice(-5)}${Math.random().toString(36).slice(2, 7)}`;
+export const mesDeId = (id) => (/^\d{6}/.test(id) ? `${id.slice(0, 4)}-${id.slice(4, 6)}` : null);
+export const mesDe = (fecha) => String(fecha).slice(0, 7);
+export function mesesEntre(desde, hasta) {
+  const out = []; let [y, m] = mesDe(desde).split('-').map(Number); const [y2, m2] = mesDe(hasta).split('-').map(Number);
+  while (y < y2 || (y === y2 && m <= m2)) { out.push(`${y}-${pad(m)}`); m++; if (m > 12) { m = 1; y++; } }
+  return out;
+}
 
 export const RETRANSMISIONES = ['Movistar', 'DAZN', 'TVE / TDP', 'Esport3', 'Gol', 'Max', 'Eurosport', 'Prime Video', 'Netflix', 'Abierto (otros)'];
 export const COMPETICIONES = ['Actualidad', 'LaLiga', 'Segunda División', 'Primera Federación', 'Copa del Rey', 'Champions League', 'Europa League', 'Conference League', 'Premier', 'Selección', 'Liga F', 'Euroliga', 'ACB', 'Balonmano', 'Fútbol sala', 'F1', 'MotoGP', 'Tenis', 'Ciclismo', 'Running', 'Sorteo', 'Otros'];
 // Plataformas cuyos directos deben llevar enlace de afiliación (enlaza con la pestaña Afiliación)
+const pad = (x) => String(x).padStart(2, '0');
 export const CON_AFILIACION = ['movistar', 'dazn'];
 
 const H = 3600e3;
-const pad = (x) => String(x).padStart(2, '0');
 export const isoDia = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 export const sumarDias = (f, n) => { const d = new Date(`${f}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return isoDia(d); };
 
@@ -87,7 +100,7 @@ export function desdeFormulario(f, { user = 'web', existente = null } = {}) {
   if (url && !/^https?:\/\//.test(url)) errores.push('La URL debe empezar por https://');
   const estado = ESTADOS[g('estado')] ? g('estado') : 'pendiente';
   const ev = {
-    id: existente?.id || `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    id: existente && mesDeId(existente.id) === mesDe(fecha) ? existente.id : nuevoId(fecha),
     fecha, tema, inicio, hora, retransmision: g('retransmision'), seccion: g('seccion'),
     horas, uuid: g('uuid') || (url.match(/\/(\d{9,})\//)?.[1] ?? ''), url, estado, notas: g('notas'),
     creado: existente?.creado || new Date().toISOString(), creado_por: existente?.creado_por || user,
@@ -103,7 +116,7 @@ export function importar(texto, { user = 'importación', ref = Date.now(), estad
   return {
     error,
     eventos: eventos.map((e, i) => ({
-      id: `i${Date.now().toString(36)}${i.toString(36)}${Math.random().toString(36).slice(2, 5)}`,
+      id: nuevoId(e.fecha),
       fecha: e.fecha, tema: e.tema, inicio: e.inicio, hora: e.hora, retransmision: e.retransmision,
       seccion: e.seccion, horas: e.horas, uuid: e.uuid, url: e.url, estado, notas: '',
       creado: now, creado_por: user, actualizado: now, actualizado_por: user,
@@ -146,9 +159,10 @@ export function resumen(eventos, ahora = Date.now()) {
     horas: Math.round(total * 10) / 10,
     estimadas: eventos.some((e) => horasEstimadas(e).estimada),
     por_estado: Object.fromEntries(Object.keys(ESTADOS).map((k) => [k, evs.filter((e) => e.estado === k).length])),
+    total_filas: eventos.length,
     por_tv: Object.entries(porTv).sort((a, b) => b[1] - a[1]),
     sin_responsable: evs.filter((e) => !e.seccion).length,
-    sin_url: evs.filter((e) => !e.url && e.fecha <= hoyF).length,
+    sin_url: evs.filter((e) => !e.url && e.fecha <= hoyF && e.fecha >= sumarDias(hoyF, -14)).length,
     con_afiliacion: evs.filter(requiereAfiliacion).length,
   };
 }
