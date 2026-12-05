@@ -55,8 +55,8 @@ function adaptiveCard(cfg, { title, intro, items, resolved }) {
   };
 }
 
-async function post(cfg, payload) {
-  const res = await fetch(cfg.teams.webhook_url, {
+export async function post(cfg, payload, url = cfg.teams.webhook_url) {
+  const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),

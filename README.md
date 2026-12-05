@@ -76,7 +76,8 @@ El adaptador es genérico: indica el endpoint JSON de tu informe en Marfeel y la
 - **Alertas**: KPIs, reparto por tipo y filtros por estado, severidad, tipo y texto. Desde cada fila se puede volver a revisar (↻), marcar como resuelta (✓) o ignorar (✕). Exporta a CSV (Excel en español, separado por `;`).
 - **Detalle**: incidencias y cada enlace de afiliación encontrado (red, texto, destino, `rel` y tag).
 - **Revisar URL**: comprueba cualquier URL al momento, sin esperar a la siguiente ejecución.
-- **Normas**: vista legible de la configuración activa, para compartir con Redacción y Commerce.
+- **Normas**: alta, edición, orden y prueba de reglas por tipo de contenido (ver abajo).
+- **Informes**: informe diario con histórico, gráficos y exportación.
 - **Ejecuciones**: historial y errores.
 - **Avisos dentro del panel**: el contador de la pestaña y un aviso emergente muestran las alertas nuevas desde la última visita. Opcionalmente, notificaciones del navegador.
 
@@ -90,9 +91,43 @@ El adaptador es genérico: indica el endpoint JSON de tu informe en Marfeel y la
 | `GET /export.csv` | Exportación |
 | `GET /health` | Monitorización |
 
-## Escribir normas
+## Normas editables desde el panel
 
-Todo está en `config/rules.yaml` (ver los comentarios de `rules.example.yaml`):
+En **Normas → + Añadir tipo de contenido** cualquiera del equipo define, sin tocar ficheros:
+
+1. **Tipo de contenido**: nombre (Guía de compra, Review, Recetas con producto…).
+2. **Cómo se reconoce**: patrones de URL, secciones, palabras del título, schema o un elemento de la página (por ejemplo, el módulo de producto). Puede bastar una señal o exigirse todas.
+3. **Qué debe llevar**: mínimo y máximo de enlaces de afiliación, redes válidas u obligatorias, severidad y un **mensaje para Redacción**, que se añade a la alerta y al aviso de Teams.
+4. **Probar con una URL** antes de guardar, para ver si la regla se aplica y qué incidencias saldrían.
+
+Las reglas se ordenan con ↑ ↓ (gana la primera que coincide), se pueden pausar y queda registrado quién las editó. Se guardan en la base de datos. La primera vez se cargan desde `content_types` de `rules.yaml`; a partir de ahí mandan las del panel. Las redes de afiliación siguen en `rules.yaml`.
+
+## Informe diario
+
+Cada día a la hora configurada (`reports.daily.hour`, por defecto a las 9:00 hora de Madrid) se genera el informe **del día anterior**. Se guarda en **Informes** y se envía a Teams, al canal de alertas o a otro (`TEAMS_REPORT_WEBHOOK_URL`).
+
+| Métrica | Definición |
+|---|---|
+| URLs nuevas con norma | URLs vistas por primera vez ese día a las que se aplica alguna norma |
+| **Cumplen al publicarse** | % de esas URLs sin incidencias en su primera revisión. Es el KPI editorial |
+| Cumplen ahora | % de esas URLs sin alerta abierta al generar el informe |
+| Alertas nuevas / resueltas | del día (las resueltas automáticamente se cuentan aparte) |
+| Mediana hasta corrección | horas entre que se abre una alerta y se resuelve |
+| Pendientes | alertas abiertas, por severidad, antigüedad (<24 h · 1-3 d · >3 d) y sección |
+| PV en URLs pendientes | suma de páginas vistas (Marfeel) de las URLs que incumplen |
+| Prioridad | top N pendientes por páginas vistas y severidad |
+
+Incluye variaciones frente al día anterior y gráficos de los últimos 30 días.
+
+Para integrarlo en otros informes diarios:
+- `GET /informes.csv`: histórico en **formato largo** (`fecha;metrica;dimension;valor`), listo para Looker Studio, Power BI o Excel.
+- `GET /api/reports` y `GET /api/reports/AAAA-MM-DD`: JSON.
+- `POST /api/report?date=AAAA-MM-DD&send=1` con `Authorization: Bearer $RUN_TOKEN`: generarlo desde otro sistema.
+- CLI: `npm run report` (ayer) · `npm run report 2026-12-04 -- --send`.
+
+## Normas en YAML (carga inicial)
+
+`config/rules.yaml` (ver los comentarios de `rules.example.yaml`):
 
 ```yaml
 content_types:

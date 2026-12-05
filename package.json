@@ -10,6 +10,7 @@
     "check": "node --no-warnings src/cli.js check",
     "check:url": "node --no-warnings src/cli.js url",
     "test:teams": "node --no-warnings src/cli.js test-teams",
+    "report": "node --no-warnings src/cli.js report",
     "test": "node --no-warnings --test test/*.test.js"
   },
   "dependencies": {

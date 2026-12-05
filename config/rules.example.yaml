@@ -191,3 +191,19 @@ teams:
   notify_resolved: true            # avisar también cuando una URL se corrige
   max_items_per_message: 15        # resumen por ejecución (se trocea si hay más)
   mention_text: ""                 # texto opcional al principio (p. ej. "Equipo Commerce:")
+
+# ---------------------------------------------------------------------------
+# 6. INFORME DIARIO
+#    Cada día a la hora indicada se genera el informe del día anterior, se guarda
+#    en el panel (/informes) y se envía a Teams. Exportable en CSV/JSON para
+#    Looker Studio, Power BI o el informe diario de audiencias.
+# ---------------------------------------------------------------------------
+reports:
+  daily:
+    enabled: true
+    hour: 9                          # hora local de envío
+    timezone: "Europe/Madrid"
+    teams: true
+    webhook_url: "${TEAMS_REPORT_WEBHOOK_URL}"   # opcional: otro canal; vacío = el de alertas
+    top_n: 10                        # pendientes prioritarias que se listan
+    stale_hours: 72                  # a partir de cuántas horas una alerta se considera "atascada"
