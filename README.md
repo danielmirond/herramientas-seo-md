@@ -125,6 +125,10 @@ Para integrarlo en otros informes diarios:
 - `POST /api/report?date=AAAA-MM-DD&send=1` con `Authorization: Bearer $RUN_TOKEN`: generarlo desde otro sistema.
 - CLI: `npm run report` (ayer) · `npm run report 2026-12-04 -- --send`.
 
+## Integración con el Informe diario de MD
+
+La sección «Afiliación» se sirve ya maquetada para el informe `informe-diario-md.netlify.app` (HTML con sus clases, Markdown, correo y «Copiar datos») en `GET /api/informe-diario/AAAA-MM-DD`. Instrucciones y módulo listo para pegar en [`integracion/informe-diario-md/`](integracion/informe-diario-md/README.md).
+
 ## Normas en YAML (carga inicial)
 
 `config/rules.yaml` (ver los comentarios de `rules.example.yaml`):

@@ -7,6 +7,7 @@ import path from 'node:path';
 import { loadConfig } from '../src/config.js';
 import { openDb } from '../src/db.js';
 import { runCheck } from '../src/checker.js';
+import { seccionAfiliacion } from '../src/informe-md.js';
 import { generateDailyReport, sendDailyReport, localDate, reportsToCsv } from '../src/reports.js';
 
 const art = (title, body) => `<html><head><title>${title}</title></head><body><article><h1>${title}</h1>${body}</article></body></html>`;
@@ -97,4 +98,13 @@ test('flujo completo: fuentes -> alertas -> Teams -> resolución', async (t) => 
   assert.match(teams[2].title, /Informe diario/);
   assert.ok(db.getReport(today).sent_at);
   assert.match(reportsToCsv(db.listReports()), /"compliance_first_check_pct";"total";33,3/);
+
+  // Sección para el Informe diario de MD
+  const sec = seccionAfiliacion(cfg, db, today);
+  assert.equal(sec.datos.piezas_con_norma, 3);
+  assert.match(sec.html, /<section id="afiliacion">/);
+  assert.match(sec.html, /class="grid kpis"/);
+  assert.match(sec.md, /^\*\*Afiliación \(ayer\)\*\*/);
+  assert.match(sec.txt, /^AFILIACIÓN/);
+  assert.match(sec.datos_txt, /Cumplen afiliación al publicarse: 33%/);
 });

@@ -3,6 +3,7 @@ import { loadConfig } from './config.js';
 import { openDb } from './db.js';
 import { runCheck, inspectUrl, applyResult } from './checker.js';
 import * as V from './views.js';
+import { seccionAfiliacion } from './informe-md.js';
 import { applyRules, listRules, getRule, upsertRule, deleteRule, moveRule, formToRule } from './rules-store.js';
 import { generateDailyReport, sendDailyReport, maybeRunDailyReport, reportConfig, reportsToCsv, localDate, addDays } from './reports.js';
 
@@ -54,6 +55,20 @@ const server = http.createServer(async (req, res) => {
       const rep = generateDailyReport(cfg, db, date);
       if (url.searchParams.get('send') === '1') await sendDailyReport(cfg, db, rep);
       return send(res, 200, JSON.stringify(rep), 'application/json');
+    }
+    // Sección para el Informe diario de MD: acceso con token (INFORME_TOKEN o RUN_TOKEN) o con el usuario del panel
+    let mm;
+    if ((mm = p.match(/^\/api\/informe-diario\/(\d{4}-\d{2}-\d{2})(?:\.(html|md|txt|datos\.txt))?$/)) && req.method === 'GET') {
+      const tokens = [process.env.INFORME_TOKEN, process.env.RUN_TOKEN].filter(Boolean);
+      const okToken = tokens.some((t) => req.headers.authorization === `Bearer ${t}`);
+      if (!okToken && !authorized(req)) return send(res, 401, JSON.stringify({ error: 'No autorizado' }), 'application/json');
+      const sec = seccionAfiliacion(cfg, db, mm[1]);
+      const cors = { 'Cache-Control': 'no-store' };
+      if (mm[2] === 'html') return send(res, 200, sec.html, 'text/html; charset=utf-8', cors);
+      if (mm[2] === 'md') return send(res, 200, sec.md, 'text/markdown; charset=utf-8', cors);
+      if (mm[2] === 'txt') return send(res, 200, sec.txt, 'text/plain; charset=utf-8', cors);
+      if (mm[2] === 'datos.txt') return send(res, 200, sec.datos_txt, 'text/plain; charset=utf-8', cors);
+      return send(res, 200, JSON.stringify(sec), 'application/json', cors);
     }
     if (!authorized(req)) return send(res, 401, 'Acceso restringido', 'text/plain', { 'WWW-Authenticate': 'Basic realm="Alertas afiliacion"' });
     const user = process.env.PANEL_USER || 'panel';
