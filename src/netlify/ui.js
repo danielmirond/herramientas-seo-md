@@ -14,7 +14,7 @@ const corto = (f) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-ES', { we
 const SEV = { alta: 'Alta', media: 'Media', baja: 'Baja' };
 const EST = { open: 'Abierta', resolved: 'Resuelta', ignored: 'Ignorada' };
 const sevPill = (s) => `<span class="pill sev-${h(s)}">${SEV[s] || h(s)}</span>`;
-const delta = (v, goodUp = true, unit = ' %') => (v == null ? '<span class="d neu">–</span>'
+const delta = (v, goodUp = true, unit = ' %') => (v == null ? '<span class="d neu">–</span>' : v === 0 ? '<span class="d neu">sin cambios</span>'
   : `<span class="d ${Math.abs(v) <= 0.5 ? 'neu' : (v > 0) === goodUp ? 'pos' : 'neg'}">${v > 0 ? '+' : ''}${v.toLocaleString('es-ES', { maximumFractionDigits: 1 })}${unit}</span>`);
 
 const CSS = `
@@ -316,7 +316,7 @@ ${list.map((r) => `<tr><td><a href="${B}/informes/${r.date}" style="font-family:
 export function informePage({ rep }) {
   const a = rep.activity; const b = rep.backlog; const dl = rep.previous?.delta || {};
   return `<p style="margin:0"><a href="${B}/informes">← Informe diario</a></p>
-<section><h2 style="font-size:32px;text-transform:capitalize">${h(largo(rep.date))} <span class="sub">actividad del día · pendientes a ${fecha(rep.generated_at)}${rep.sent_at ? ` · enviado a Teams ${fecha(rep.sent_at)}` : ''}</span></h2>
+<section><h2 style="font-size:32px">${h(largo(rep.date).replace(/^./, (c) => c.toUpperCase()))} <span class="sub">actividad del día · pendientes a ${fecha(rep.generated_at)}${rep.sent_at ? ` · enviado a Teams ${fecha(rep.sent_at)}` : ''}</span></h2>
 <p class="lead">${a.new_urls_with_rule ? `Se publicaron <b>${n(a.new_urls_with_rule)} piezas con norma de afiliación</b> y el <b>${pct(a.compliance_first_check_pct)}</b> salió con los enlaces correctos.` : 'No se publicaron piezas nuevas con norma de afiliación.'} Quedan <b>${n(b.open)} URLs pendientes</b>${b.by_severity.alta ? ` (${n(b.by_severity.alta)} de prioridad alta)` : ''}.</p></section>
 <section class="grid kpis">
   <div class="kpi"><div class="kl">Cumplen al publicarse</div><div class="kv">${pct(a.compliance_first_check_pct)}</div><div class="ks">${delta(dl.compliance_first_check_pct, true, ' pp')} ${n(a.ok_first_check)} de ${n(a.new_urls_with_rule)} piezas</div></div>
