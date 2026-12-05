@@ -65,6 +65,13 @@ export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date
       ...C.candidatosMarfeel(src.marfeel.items),
       ...C.candidatosX(src.x?.items || []),
     ];
+    // Lo guardado en «Próximas» que es hoy vuelve a los candidatos
+    const registro = (await store.get('futuras')) || {};
+    for (const e of Object.values(registro)) {
+      if (e.fecha_evento !== dia) continue;
+      const antes = Math.round((Date.parse(dia) - Date.parse(e.primera)) / 864e5);
+      señales.push({ etiqueta: e.tema, fuente: 'proximas', puntos: Math.max(40, Math.round(e.max * 0.8)), detalle: `guardada en Próximas · tendencia desde hace ${antes} días (${e.ejemplos.slice(-2).join(' · ')})`, url: null, md: false });
+    }
     const piezas = src.sitemap?.items || [];
     // Tendencias que en realidad son de un directo de los próximos 30 días: se avisan y pesan menos hoy
     const futuros = (await pauta.leer(sumarDias(dia, 1), sumarDias(dia, 30))).filter((e) => !(e.fecha === sumarDias(dia, 1) && parseInt(e.inicio, 10) < 6));
@@ -81,13 +88,17 @@ export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date
       const plan = futuros.find((e) => Math.abs(Date.parse(e.fecha) - Date.parse(ci.fecha)) <= 3 * 864e5 && enTema(e.tema, ci.claves));
       for (const k of clavesSeñal(ci)) calFut.push({ etiqueta: k, fecha: ci.fecha, tema: ci.tema, ref: `cita:${ci.tema}`, cita: true, aprox: ci.aprox, sinPauta: !plan });
     }
-    const candidatos = C.conPiezas(C.combinar(señales, { descartados: sel.descartados }), piezas).map((c) => {
+    const todos = C.conPiezas(C.combinar(señales, { descartados: sel.descartados }), piezas).map((c) => {
       const f = C.eventoFuturo(c, calFut);
       if (!f) return c;
       const dias = Math.round((Date.parse(f.fecha) - Date.parse(dia)) / 864e5);
       return { ...c, puntos: Math.round(c.puntos * (dias <= 2 ? 0.9 : 0.6)), futuro: { fecha: f.fecha, tema: f.tema, dias, ref: f.ref, previsto: f.previsto || f.aprox, sinPauta: f.previsto || f.sinPauta } };
     }).sort((a, b) => b.puntos - a.puntos);
-    if (src.fresco) await guardarFuturas(store, dia, candidatos).catch(() => {});
+    // Lo que es de otro día no va en «Hoy interesa»: se guarda en Próximas y vuelve el día que toca
+    const vivas = todos.filter((c) => c.futuro);
+    const candidatos = todos.filter((c) => !c.futuro);
+    if (src.fresco) await guardarFuturas(store, dia, vivas).catch(() => {});
+    const proximas = listaProximas((await store.get('futuras')) || registro, vivas, dia);
     // Elegidos sin URL: la de la pieza de MD más reciente sobre ese tema (sugerencia, no se guarda sola)
     for (const e of sel.elegidos) if (!e.url) e.sugerida = C.buscarPiezas(piezas, e.etiqueta, 1)[0]?.url || null;
     const estado = {
@@ -98,7 +109,7 @@ export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date
       x: { n: src.x?.items.length || 0, error: src.x?.error || null, desactivada: src.x ? src.x.desactivada : 'sin datos' },
       sitemap: { n: piezas.length, error: src.sitemap?.error || null },
     };
-    const r = { dia, actualizado: src.t, candidatos, seleccion: sel, estado, fuentes: { trends: src.trends.items, organico: src.organico.items, x: src.x?.items || [] } };
+    const r = { dia, actualizado: src.t, candidatos, proximas, seleccion: sel, estado, fuentes: { trends: src.trends.items, organico: src.organico.items, x: src.x?.items || [] } };
     // Cada vez que se refrescan las fuentes, foto de la hora para el histórico
     if (src.fresco) await guardarFoto(store, r, { hora: Math.floor(ahora / 60) }).catch(() => {});
     return r;
@@ -110,8 +121,9 @@ export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date
     if (!fut.length) return;
     const t = (await store.get('futuras')) || {};
     for (const c of fut) {
-      const k = `${claveEvento(c.futuro.tema)?.clave || c.futuro.ref}|${c.futuro.fecha}`;
+      const k = claveProxima(c.futuro);
       const e = t[k] || { clave: claveEvento(c.futuro.tema)?.clave || null, tema: c.futuro.tema, fecha_evento: c.futuro.fecha, primera: dia, ultima: dia, max: 0, fuentes: [], ejemplos: [] };
+      e.sin_pauta = Boolean(c.futuro.sinPauta ?? c.futuro.previsto); e.previsto = Boolean(c.futuro.previsto);
       e.primera = e.primera < dia ? e.primera : dia; e.ultima = e.ultima > dia ? e.ultima : dia;
       e.max = Math.max(e.max, c.puntos); e.fuentes = [...new Set([...e.fuentes, ...c.fuentes])];
       if (!e.ejemplos.includes(c.etiqueta)) e.ejemplos = [...e.ejemplos, c.etiqueta].slice(-5);
@@ -260,8 +272,8 @@ const CSS_H = `
 .cand .et{font-weight:600;font-size:16px}
 .sen{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px;font-size:13px;color:var(--muted)}
 .f{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:3px;margin-right:6px}
-.f.cal{background:#e7eef9;color:#1d4f91}.f.tr{background:#e8f5e9;color:#1e6b43}.f.sc{background:#fdf1e3;color:#8a4b0c}.f.mf{background:#f1e8fb;color:#6b2fa3}.f.xx{background:#e9e9e9;color:#111}.f.manual{background:var(--chip);color:var(--muted)}
-@media (prefers-color-scheme: dark){.f.cal{background:#1f2c3f;color:#9fc0f0}.f.tr{background:#163424;color:#9ad8b3}.f.sc{background:#3a2a14;color:#f1c68a}.f.mf{background:#2c1f3d;color:#d3b2f5}.f.xx{background:#2a2a2a;color:#eee}}
+.f.cal{background:#e7eef9;color:#1d4f91}.f.tr{background:#e8f5e9;color:#1e6b43}.f.sc{background:#fdf1e3;color:#8a4b0c}.f.mf{background:#f1e8fb;color:#6b2fa3}.f.xx{background:#e9e9e9;color:#111}.f.px{background:#fdf1e3;color:#8a4b0c}.f.manual{background:var(--chip);color:var(--muted)}
+@media (prefers-color-scheme: dark){.f.cal{background:#1f2c3f;color:#9fc0f0}.f.tr{background:#163424;color:#9ad8b3}.f.sc{background:#3a2a14;color:#f1c68a}.f.mf{background:#2c1f3d;color:#d3b2f5}.f.xx{background:#2a2a2a;color:#eee}.f.px{background:#3a2a14;color:#f1c68a}}
 .md{font-size:11.5px;font-weight:600;color:var(--pos)}.nomd{font-size:11.5px;font-weight:600;color:var(--neg)}
 .cand form{margin:0}.cand .acc{display:flex;gap:6px}
 .sel ol{margin:0;padding:0;list-style:none;counter-reset:n}
@@ -275,6 +287,7 @@ const CSS_H = `
 .sel input[type=text]{width:100%;min-height:0;padding:4px 7px;font-size:14px}
 .fuentes{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
 .fuentes .ko{color:var(--neg)}
+.prox tr.viva td:first-child{box-shadow:inset 3px 0 0 #c77a1a}
 .fut{font-size:11.5px;font-weight:600;color:#8a4b0c;background:#fdf1e3;padding:1px 7px;border-radius:3px}
 @media (prefers-color-scheme: dark){.fut{background:#3a2a14;color:#f1c68a}}
 .piezas{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px;font-size:13px}
@@ -286,7 +299,7 @@ const CSS_H = `
 const fechaCortaH = (f) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const horaPieza = (f) => { const d = new Date(f); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('es-ES', { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' }); };
 
-function pagina({ dia, actualizado, candidatos, seleccion, estado, msg }) {
+function pagina({ dia, actualizado, candidatos, proximas = [], seleccion, estado, msg }) {
   const elegidas = new Set(seleccion.elegidos.flatMap((e) => [e.ref, C.fichas(e.etiqueta).join(' ')]).filter(Boolean));
   const esElegido = (c) => elegidas.has(c.id) || elegidas.has(C.fichas(c.etiqueta).join(' '));
   const fuenteChip = (f) => `<span class="f ${C.FUENTES[f]?.clase || 'manual'}">${h(C.FUENTES[f]?.label || 'Manual')}</span>`;
@@ -332,6 +345,13 @@ ${seleccion.elegidos.length ? `<h3 style="margin-top:14px">Propuesta</h3>${sinUr
 <textarea class="copiar" id="cp-html" rows="3" readonly onclick="this.select()" style="margin-top:8px;font-size:12px">${h(htmlSel)}</textarea><button type="button" onclick="navigator.clipboard.writeText(document.getElementById('cp-html').value);this.textContent='Copiado'">Copiar HTML (enlaces)</button>` : `<form method="post" action="${HI}/seleccion" style="margin-top:10px"><input type="hidden" name="dia" value="${dia}"><input type="hidden" name="accion" value="copiar-ayer"><button>Empezar con la selección de ayer</button></form>`}
 </aside>
 </div>
+${proximas.length ? `<section class="panel prox" id="proximas"><h2>Próximas <span class="sub">tendencias de días que llegan · se guardan y vuelven a Candidatos el día que toca · ${proximas.length}</span></h2>
+<table class="t"><thead><tr><th>Cuándo</th><th>Tema</th><th>Se ve desde</th><th></th></tr></thead><tbody>${proximas.slice(0, 40).map((e) => `<tr${e.ahora.length ? ' class="viva"' : ''}>
+<td><b>${h(fechaCortaH(e.fecha_evento))}</b><div class="anos">${e.dias === 1 ? 'mañana' : `dentro de ${e.dias} días`}</div></td>
+<td><b>${h(e.tema)}</b> <span class="fut">${e.previsto ? 'previsto el' : 'es el'} ${h(fechaCortaH(e.fecha_evento))} · ${e.dias === 1 ? 'mañana' : `dentro de ${e.dias} días`}${e.sin_pauta ? ' · aún no está en la pauta' : ''}</span>
+<div class="anos">${e.ahora.length ? `<b>ahora:</b> ${e.ahora.map((a) => `${h(a.etiqueta)} (${a.puntos})`).join(' · ')}` : `visto: ${h(e.ejemplos.join(' · '))}`} · ${h(e.fuentes.map((f) => C.FUENTES[f]?.label || f).join(', '))}</div></td>
+<td>${fechaCortaH(e.primera)}<div class="anos">${Math.round((Date.parse(e.fecha_evento) - Date.parse(e.primera)) / 864e5)} días antes</div></td>
+<td style="text-align:right">${e.sin_pauta ? `<a class="btn" href="${h(nuevoDirecto(e.fecha_evento, e.tema, `Guardada en Próximas: tendencia desde el ${e.primera} (${e.ejemplos.join(', ')}).`))}">+ A la planificación</a>` : '<span class="ok">✓ En la pauta</span>'}</td></tr>`).join('')}</tbody></table></section>` : ''}
 <footer class="pie"><p>Puntuación: la mejor señal, más una parte del resto y +8 por cada fuente distinta que lo confirme. Calendario: peso de la competición, equipos grandes y cercanía de la hora. Trends: búsquedas aproximadas. Search Console: clics de hoy y ayer frente a la media de la semana anterior. Marfeel: páginas vistas. «MD ya lo tiene»: hay una pieza en el sitemap de noticias de MD de las últimas 48 h que nombra el tema (en partidos, a los dos equipos). X: posts de la tendencia (o su puesto en la lista).</p></footer>
 </div></body></html>`;
 }
@@ -430,6 +450,22 @@ ${consultas.length ? `<h3 style="margin-top:16px">Consultas que más aportan</h3
 }
 
 /* ----------------------------------- Trends Tracker ----------------------------------- */
+
+const claveProxima = (f) => `${claveEvento(f.tema)?.clave || f.ref}|${f.fecha}`;
+
+/** Próximas: lo guardado que aún no ha llegado, con lo que es tendencia ahora mismo. */
+function listaProximas(registro, vivas, dia) {
+  const porClave = new Map();
+  for (const [k, e] of Object.entries(registro)) if (e.fecha_evento > dia) porClave.set(k, { ...e, ahora: [] });
+  for (const c of vivas) {
+    const k = claveProxima(c.futuro);
+    const e = porClave.get(k) || { clave: null, tema: c.futuro.tema, fecha_evento: c.futuro.fecha, primera: dia, ultima: dia, max: c.puntos, fuentes: c.fuentes, ejemplos: [c.etiqueta], sin_pauta: Boolean(c.futuro.sinPauta ?? c.futuro.previsto), previsto: Boolean(c.futuro.previsto), ahora: [] };
+    e.ahora.push({ etiqueta: c.etiqueta, puntos: c.puntos, fuentes: c.fuentes, url: c.url || null });
+    porClave.set(k, e);
+  }
+  return [...porClave.values()].map((e) => ({ ...e, dias: Math.round((Date.parse(e.fecha_evento) - Date.parse(dia)) / 864e5) }))
+    .sort((a, b) => a.fecha_evento.localeCompare(b.fecha_evento) || b.max - a.max);
+}
 
 const nuevoDirecto = (fecha, tema, notas) => `/pauta/nuevo?${new URLSearchParams({ fecha, tema, notas })}`;
 function filaPropuesta(t) {

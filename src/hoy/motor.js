@@ -11,6 +11,7 @@ export const FUENTES = {
   organico: { label: 'Search Console', clase: 'sc' },
   marfeel: { label: 'Marfeel', clase: 'mf' },
   x: { label: 'X', clase: 'xx' },
+  proximas: { label: 'Próximas', clase: 'px' },
 };
 
 const VACIAS = new Set(['real', 'club', 'de', 'del', 'la', 'el', 'los', 'las', 'en', 'y', 'vs', 'contra', 'hoy', 'directo', 'partido', 'donde', 'ver', 'hora', 'que', 'como', 'futbol', 'cf', 'fc', 'cd', 'ud', 'sd', 'gp', 'gran', 'premio', 'sobre', 'para', 'por', 'con', 'una', 'uno', 'tras', 'ultima', 'hora', 'noticias', 'mundo', 'deportivo', 'qualy', 'practice', 'carrera', 'sprint', 'libres', 'clasificacion', 'final']);

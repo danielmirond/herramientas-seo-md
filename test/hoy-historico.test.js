@@ -94,9 +94,11 @@ test('tendencias a futuro: «es el 22 dic», pesan menos hoy, se guardan y se ap
   const lectores = { trends: async () => ({ items: [item] }), organico: async () => ({ items: [] }), marfeel: async () => ({ items: [] }), x: async () => ({ items: [] }), sitemap: async () => ({ items: [] }) };
   const { handle } = createHoyHandler({ store, pautaStore, now: () => NOW, lectores, gsc: () => false });
   const r = await (await handle(new Request('http://x/api/hoy-interesa?actualizar=1'))).json();
-  const c = r.candidatos.find((x) => /loter/i.test(x.etiqueta));
-  assert.deepEqual([c.futuro.fecha, c.futuro.dias], ['2026-12-22', 17]);
-  assert.ok(c.puntos < C_SIN(item));
+  // No es de hoy: sale de Candidatos y se guarda en Próximas
+  assert.ok(!r.candidatos.some((x) => /loter/i.test(x.etiqueta)));
+  const px = r.proximas.find((x) => x.fecha_evento === '2026-12-22');
+  assert.equal(px.dias, 17);
+  assert.ok(px.ahora[0].puntos < C_SIN(item));
   const html = await (await handle(new Request('http://x/hoy-interesa'))).text();
   assert.match(html, /es el 22 dic\.? · dentro de 17 días/);
   const fut = await store.get('futuras');

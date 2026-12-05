@@ -90,12 +90,23 @@ test('Candidatos ahora: una tendencia de una cita no deportiva sale con «es el 
   const lectores = { trends: async () => ({ items }), organico: async () => ({ items: [] }), marfeel: async () => ({ items: [] }), x: async () => ({ items: [] }), sitemap: async () => ({ items: [] }) };
   const { handle } = createHoyHandler({ store, pautaStore, now: () => NOW, lectores, gsc: () => false });
   const r = await (await handle(new Request('http://x/api/hoy-interesa?actualizar=1'))).json();
-  const c = r.candidatos.find((x) => /campanadas/i.test(x.etiqueta));
-  assert.deepEqual([c.futuro.fecha, c.futuro.sinPauta], ['2026-12-31', true]);
-  assert.ok(!r.candidatos.find((x) => /renta/i.test(x.etiqueta)).futuro);
-  assert.ok(!r.candidatos.find((x) => /cubars/i.test(x.etiqueta)).futuro);
+  assert.ok(!r.candidatos.some((x) => /campanadas/i.test(x.etiqueta)));
+  const px = r.proximas.find((x) => x.tema === 'Campanadas de Nochevieja');
+  assert.deepEqual([px.fecha_evento, px.sin_pauta, px.ahora[0].etiqueta], ['2026-12-31', true, 'campanadas nochevieja 2026 presentadores']);
+  assert.ok(r.candidatos.some((x) => /renta/i.test(x.etiqueta)) && r.candidatos.some((x) => /cubars/i.test(x.etiqueta)));
   const html = await (await handle(new Request('http://x/hoy-interesa'))).text();
+  assert.match(html, /Próximas/);
   assert.match(html, /es el 31 dic\.? · dentro de 26 días · aún no está en la pauta/);
+  assert.match(html, /pauta\/nuevo\?fecha=2026-12-31/);
+  // Queda guardada aunque mañana deje de ser tendencia…
+  items.length = 0;
+  const r2 = await (await createHoyHandler({ store, pautaStore, now: () => Date.parse('2026-12-10T16:00:00Z'), lectores, gsc: () => false }).handle(new Request('http://x/api/hoy-interesa?actualizar=1'))).json();
+  assert.ok(r2.proximas.some((x) => x.tema === 'Campanadas de Nochevieja' && !x.ahora.length));
+  // …y el 31 de diciembre vuelve a Candidatos
+  const r3 = await (await createHoyHandler({ store, pautaStore, now: () => Date.parse('2026-12-31T10:00:00Z'), lectores, gsc: () => false }).handle(new Request('http://x/api/hoy-interesa?actualizar=1'))).json();
+  const c = r3.candidatos.find((x) => x.etiqueta === 'Campanadas de Nochevieja');
+  assert.deepEqual(c.fuentes, ['proximas']);
+  assert.ok(!r3.proximas.some((x) => x.tema === 'Campanadas de Nochevieja'));
 });
 
 test('tracker: si el tema es una cita del calendario, la próxima fecha sale de su regla', async () => {
