@@ -120,3 +120,24 @@ test('tracker: si el tema es una cita del calendario, la próxima fecha sale de 
   assert.deepEqual([bf.proxima, bf.aprox, bf.cita], ['2027-11-26', false, 'Black Friday']);
   assert.equal(t.resumen.desde, '2026-05-16');
 });
+
+test('Próximas: quitar una que no es y recuperarla', async () => {
+  const NOW = Date.parse('2026-12-05T16:00:00Z');
+  const pautaStore = memoryStore();
+  await pautaStore.set('meses', ['2026-12']); await pautaStore.set('mes:2026-12', []); await pautaStore.set('historico_cargado', true);
+  const store = memoryStore();
+  const lectores = { trends: async () => ({ items: [{ titulo: 'campanadas nochevieja', trafico: 50000, noticias: [] }] }), organico: async () => ({ items: [] }), marfeel: async () => ({ items: [] }), x: async () => ({ items: [] }), sitemap: async () => ({ items: [] }) };
+  const { handle } = createHoyHandler({ store, pautaStore, now: () => NOW, lectores, gsc: () => false });
+  const r = await (await handle(new Request('http://x/api/hoy-interesa?actualizar=1'))).json();
+  const k = r.proximas[0].k;
+  await handle(new Request('http://x/hoy-interesa/proximas', { method: 'POST', body: new URLSearchParams({ accion: 'quitar', k }) }));
+  const r2 = await (await handle(new Request('http://x/api/hoy-interesa?actualizar=1'))).json();
+  assert.equal(r2.proximas.length, 0); assert.equal(r2.quitadas, 1);
+  assert.match(await (await handle(new Request('http://x/hoy-interesa'))).text(), /Recuperar 1 quitadas/);
+  // El día del evento tampoco vuelve
+  const r3 = await (await createHoyHandler({ store, pautaStore, now: () => Date.parse('2026-12-31T10:00:00Z'), lectores: { ...lectores, trends: async () => ({ items: [] }) }, gsc: () => false }).handle(new Request('http://x/api/hoy-interesa?actualizar=1'))).json();
+  assert.ok(!r3.candidatos.some((c) => c.fuentes.includes('proximas')));
+  await handle(new Request('http://x/hoy-interesa/proximas', { method: 'POST', body: new URLSearchParams({ accion: 'recuperar' }) }));
+  const r4 = await (await handle(new Request('http://x/api/hoy-interesa'))).json();
+  assert.equal(r4.proximas.length, 1);
+});

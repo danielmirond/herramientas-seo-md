@@ -68,7 +68,7 @@ export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date
     // Lo guardado en «Próximas» que es hoy vuelve a los candidatos
     const registro = (await store.get('futuras')) || {};
     for (const e of Object.values(registro)) {
-      if (e.fecha_evento !== dia) continue;
+      if (e.fecha_evento !== dia || e.descartada) continue;
       const antes = Math.round((Date.parse(dia) - Date.parse(e.primera)) / 864e5);
       señales.push({ etiqueta: e.tema, fuente: 'proximas', puntos: Math.max(40, Math.round(e.max * 0.8)), detalle: `guardada en Próximas · tendencia desde hace ${antes} días (${e.ejemplos.slice(-2).join(' · ')})`, url: null, md: false });
     }
@@ -98,7 +98,9 @@ export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date
     const vivas = todos.filter((c) => c.futuro);
     const candidatos = todos.filter((c) => !c.futuro);
     if (src.fresco) await guardarFuturas(store, dia, vivas).catch(() => {});
-    const proximas = listaProximas((await store.get('futuras')) || registro, vivas, dia);
+    const regAhora = (await store.get('futuras')) || registro;
+    const proximas = listaProximas(regAhora, vivas, dia);
+    const quitadas = Object.values(regAhora).filter((e) => e.descartada && e.fecha_evento >= dia).length;
     // Elegidos sin URL: la de la pieza de MD más reciente sobre ese tema (sugerencia, no se guarda sola)
     for (const e of sel.elegidos) if (!e.url) e.sugerida = C.buscarPiezas(piezas, e.etiqueta, 1)[0]?.url || null;
     const estado = {
@@ -109,7 +111,7 @@ export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date
       x: { n: src.x?.items.length || 0, error: src.x?.error || null, desactivada: src.x ? src.x.desactivada : 'sin datos' },
       sitemap: { n: piezas.length, error: src.sitemap?.error || null },
     };
-    const r = { dia, actualizado: src.t, candidatos, proximas, seleccion: sel, estado, fuentes: { trends: src.trends.items, organico: src.organico.items, x: src.x?.items || [] } };
+    const r = { dia, actualizado: src.t, candidatos, proximas, quitadas, seleccion: sel, estado, fuentes: { trends: src.trends.items, organico: src.organico.items, x: src.x?.items || [] } };
     // Cada vez que se refrescan las fuentes, foto de la hora para el histórico
     if (src.fresco) await guardarFoto(store, r, { hora: Math.floor(ahora / 60) }).catch(() => {});
     return r;
@@ -232,6 +234,19 @@ export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date
       const r = await calcular(store, dia, q.get('actualizar') === '1');
       return new Response(pagina({ ...r, msg: q.get('msg') }), { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
     }
+    if ((p === `${HI}/proximas` || p === '/api/hoy-interesa/proximas') && req.method === 'POST') {
+      // Quitar una próxima que no es (no vuelve a salir ni a Candidatos el día del evento) o recuperarlas
+      const f = new URLSearchParams(await req.text());
+      const reg = (await store.get('futuras')) || {};
+      const k = f.get('k') || '';
+      if (f.get('accion') === 'quitar' && /\|\d{4}-\d{2}-\d{2}$/.test(k)) {
+        const [, fecha] = k.match(/\|(\d{4}-\d{2}-\d{2})$/);
+        reg[k] = { ...(reg[k] || { clave: null, tema: (f.get('tema') || '').slice(0, 120), fecha_evento: fecha, primera: dia, ultima: dia, max: 0, fuentes: [], ejemplos: [] }), descartada: { por: usuario(req), t: new Date(now()).toISOString() } };
+      }
+      if (f.get('accion') === 'recuperar') for (const e of Object.values(reg)) if (e.descartada && e.fecha_evento >= dia) delete e.descartada;
+      await store.set('futuras', reg);
+      return p.startsWith('/api') ? json({ ok: true }) : redirect(`${HI}?dia=${dia}#proximas`);
+    }
     if (p === `${HI}/seleccion` && req.method === 'POST') {
       const f = new URLSearchParams(await req.text());
       const d = /^\d{4}-\d{2}-\d{2}$/.test(f.get('dia') || '') ? f.get('dia') : dia;
@@ -299,7 +314,7 @@ const CSS_H = `
 const fechaCortaH = (f) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const horaPieza = (f) => { const d = new Date(f); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('es-ES', { weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' }); };
 
-function pagina({ dia, actualizado, candidatos, proximas = [], seleccion, estado, msg }) {
+function pagina({ dia, actualizado, candidatos, proximas = [], quitadas = 0, seleccion, estado, msg }) {
   const elegidas = new Set(seleccion.elegidos.flatMap((e) => [e.ref, C.fichas(e.etiqueta).join(' ')]).filter(Boolean));
   const esElegido = (c) => elegidas.has(c.id) || elegidas.has(C.fichas(c.etiqueta).join(' '));
   const fuenteChip = (f) => `<span class="f ${C.FUENTES[f]?.clase || 'manual'}">${h(C.FUENTES[f]?.label || 'Manual')}</span>`;
@@ -345,13 +360,15 @@ ${seleccion.elegidos.length ? `<h3 style="margin-top:14px">Propuesta</h3>${sinUr
 <textarea class="copiar" id="cp-html" rows="3" readonly onclick="this.select()" style="margin-top:8px;font-size:12px">${h(htmlSel)}</textarea><button type="button" onclick="navigator.clipboard.writeText(document.getElementById('cp-html').value);this.textContent='Copiado'">Copiar HTML (enlaces)</button>` : `<form method="post" action="${HI}/seleccion" style="margin-top:10px"><input type="hidden" name="dia" value="${dia}"><input type="hidden" name="accion" value="copiar-ayer"><button>Empezar con la selección de ayer</button></form>`}
 </aside>
 </div>
-${proximas.length ? `<section class="panel prox" id="proximas"><h2>Próximas <span class="sub">tendencias de días que llegan · se guardan y vuelven a Candidatos el día que toca · ${proximas.length}</span></h2>
+${proximas.length || quitadas ? `<section class="panel prox" id="proximas"><h2>Próximas <span class="sub">tendencias de días que llegan · se guardan y vuelven a Candidatos el día que toca · ${proximas.length}</span></h2>
 <table class="t"><thead><tr><th>Cuándo</th><th>Tema</th><th>Se ve desde</th><th></th></tr></thead><tbody>${proximas.slice(0, 40).map((e) => `<tr${e.ahora.length ? ' class="viva"' : ''}>
 <td><b>${h(fechaCortaH(e.fecha_evento))}</b><div class="anos">${e.dias === 1 ? 'mañana' : `dentro de ${e.dias} días`}</div></td>
 <td><b>${h(e.tema)}</b> <span class="fut">${e.previsto ? 'previsto el' : 'es el'} ${h(fechaCortaH(e.fecha_evento))} · ${e.dias === 1 ? 'mañana' : `dentro de ${e.dias} días`}${e.sin_pauta ? ' · aún no está en la pauta' : ''}</span>
 <div class="anos">${e.ahora.length ? `<b>ahora:</b> ${e.ahora.map((a) => `${h(a.etiqueta)} (${a.puntos})`).join(' · ')}` : `visto: ${h(e.ejemplos.join(' · '))}`} · ${h(e.fuentes.map((f) => C.FUENTES[f]?.label || f).join(', '))}</div></td>
 <td>${fechaCortaH(e.primera)}<div class="anos">${Math.round((Date.parse(e.fecha_evento) - Date.parse(e.primera)) / 864e5)} días antes</div></td>
-<td style="text-align:right">${e.sin_pauta ? `<a class="btn" href="${h(nuevoDirecto(e.fecha_evento, e.tema, `Guardada en Próximas: tendencia desde el ${e.primera} (${e.ejemplos.join(', ')}).`))}">+ A la planificación</a>` : '<span class="ok">✓ En la pauta</span>'}</td></tr>`).join('')}</tbody></table></section>` : ''}
+<td style="text-align:right;white-space:nowrap">${e.sin_pauta ? `<a class="btn" href="${h(nuevoDirecto(e.fecha_evento, e.tema, `Guardada en Próximas: tendencia desde el ${e.primera} (${e.ejemplos.join(', ')}).`))}">+ A la planificación</a>` : '<span class="ok">✓ En la pauta</span>'}
+<form method="post" action="${HI}/proximas" style="display:inline"><input type="hidden" name="accion" value="quitar"><input type="hidden" name="k" value="${h(e.k)}"><input type="hidden" name="tema" value="${h(e.tema)}"><button title="No es de este evento: quitar de Próximas" aria-label="Quitar de Próximas">✕</button></form></td></tr>`).join('')}</tbody></table>
+${quitadas ? `<form method="post" action="${HI}/proximas" style="margin-top:10px"><input type="hidden" name="accion" value="recuperar"><button>Recuperar ${quitadas} quitadas</button></form>` : ''}</section>` : ''}
 <footer class="pie"><p>Puntuación: la mejor señal, más una parte del resto y +8 por cada fuente distinta que lo confirme. Calendario: peso de la competición, equipos grandes y cercanía de la hora. Trends: búsquedas aproximadas. Search Console: clics de hoy y ayer frente a la media de la semana anterior. Marfeel: páginas vistas. «MD ya lo tiene»: hay una pieza en el sitemap de noticias de MD de las últimas 48 h que nombra el tema (en partidos, a los dos equipos). X: posts de la tendencia (o su puesto en la lista).</p></footer>
 </div></body></html>`;
 }
@@ -456,10 +473,11 @@ const claveProxima = (f) => `${claveEvento(f.tema)?.clave || f.ref}|${f.fecha}`;
 /** Próximas: lo guardado que aún no ha llegado, con lo que es tendencia ahora mismo. */
 function listaProximas(registro, vivas, dia) {
   const porClave = new Map();
-  for (const [k, e] of Object.entries(registro)) if (e.fecha_evento > dia) porClave.set(k, { ...e, ahora: [] });
+  for (const [k, e] of Object.entries(registro)) if (e.fecha_evento > dia && !e.descartada) porClave.set(k, { ...e, k, ahora: [] });
   for (const c of vivas) {
     const k = claveProxima(c.futuro);
-    const e = porClave.get(k) || { clave: null, tema: c.futuro.tema, fecha_evento: c.futuro.fecha, primera: dia, ultima: dia, max: c.puntos, fuentes: c.fuentes, ejemplos: [c.etiqueta], sin_pauta: Boolean(c.futuro.sinPauta ?? c.futuro.previsto), previsto: Boolean(c.futuro.previsto), ahora: [] };
+    if (registro[k]?.descartada) continue;
+    const e = porClave.get(k) || { k, clave: null, tema: c.futuro.tema, fecha_evento: c.futuro.fecha, primera: dia, ultima: dia, max: c.puntos, fuentes: c.fuentes, ejemplos: [c.etiqueta], sin_pauta: Boolean(c.futuro.sinPauta ?? c.futuro.previsto), previsto: Boolean(c.futuro.previsto), ahora: [] };
     e.ahora.push({ etiqueta: c.etiqueta, puntos: c.puntos, fuentes: c.fuentes, url: c.url || null });
     porClave.set(k, e);
   }
