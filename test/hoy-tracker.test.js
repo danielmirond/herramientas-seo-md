@@ -80,3 +80,20 @@ test('Anticipar: citas no deportivas, con lo ya planificado marcado', async () =
   const t = await (await handle(new Request('https://x/api/hoy-interesa/tracker', { method: 'POST', body: new URLSearchParams({ datos: csv }) }))).json();
   assert.deepEqual(t.propuestas.map((p) => [p.tema, p.ambito, p.proxima]), [['eurovision 2026', 'otros', '2027-05-16']]);
 });
+
+test('Candidatos ahora: una tendencia de una cita no deportiva sale con «es el 31 dic»', async () => {
+  const NOW = Date.parse('2026-12-05T16:00:00Z');
+  const pautaStore = memoryStore();
+  await pautaStore.set('meses', ['2026-12']); await pautaStore.set('mes:2026-12', []); await pautaStore.set('historico_cargado', true);
+  const store = memoryStore();
+  const items = [{ titulo: 'campanadas nochevieja 2026 presentadores', trafico: 50000, noticias: [] }, { titulo: 'renta 2026', trafico: 50000, noticias: [] }, { titulo: 'Pau Cubarsí', trafico: 50000, noticias: [] }];
+  const lectores = { trends: async () => ({ items }), organico: async () => ({ items: [] }), marfeel: async () => ({ items: [] }), x: async () => ({ items: [] }), sitemap: async () => ({ items: [] }) };
+  const { handle } = createHoyHandler({ store, pautaStore, now: () => NOW, lectores, gsc: () => false });
+  const r = await (await handle(new Request('http://x/api/hoy-interesa?actualizar=1'))).json();
+  const c = r.candidatos.find((x) => /campanadas/i.test(x.etiqueta));
+  assert.deepEqual([c.futuro.fecha, c.futuro.sinPauta], ['2026-12-31', true]);
+  assert.ok(!r.candidatos.find((x) => /renta/i.test(x.etiqueta)).futuro);
+  assert.ok(!r.candidatos.find((x) => /cubars/i.test(x.etiqueta)).futuro);
+  const html = await (await handle(new Request('http://x/hoy-interesa'))).text();
+  assert.match(html, /es el 31 dic\.? · dentro de 26 días · aún no está en la pauta/);
+});

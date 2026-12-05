@@ -15,7 +15,7 @@ export const FUENTES = {
 
 const VACIAS = new Set(['real', 'club', 'de', 'del', 'la', 'el', 'los', 'las', 'en', 'y', 'vs', 'contra', 'hoy', 'directo', 'partido', 'donde', 'ver', 'hora', 'que', 'como', 'futbol', 'cf', 'fc', 'cd', 'ud', 'sd', 'gp', 'gran', 'premio', 'sobre', 'para', 'por', 'con', 'una', 'uno', 'tras', 'ultima', 'hora', 'noticias', 'mundo', 'deportivo', 'qualy', 'practice', 'carrera', 'sprint', 'libres', 'clasificacion', 'final']);
 const ALIAS = { barca: 'barcelona', atleti: 'atletico', madrid: 'madrid', 'man': 'manchester' };
-export const fichas = (s) => [...new Set(norm(s).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !VACIAS.has(w)).map((w) => ALIAS[w] || w))];
+export const fichas = (s) => [...new Set(norm(s).split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !VACIAS.has(w) && !/^(19|20)\d\d$/.test(w)).map((w) => ALIAS[w] || w))];
 
 const log = (x, top) => Math.max(0, Math.min(100, (Math.log10(x + 1) / Math.log10(top)) * 100));
 

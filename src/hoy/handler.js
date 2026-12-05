@@ -16,7 +16,7 @@ import * as C from './motor.js';
 import { guardarFoto, anticipar, temaDeClave, claveEvento } from './historico.js';
 import { tandaSC, serieSC, momento, momentoAlrededor } from './sc-historico.js';
 import { CONSULTA_TRACKER, parseTracker, analizarTracker } from './tracker.js';
-import { citasEntre } from './recurrentes.js';
+import { citasEntre, clavesSeñal } from './recurrentes.js';
 import { norm } from '../pauta.js';
 
 export const HI = '/hoy-interesa';
@@ -76,11 +76,16 @@ export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date
       .map((e) => ({ ...e, fecha: unAño(e.fecha, 1), previsto: true }));
     const todosFut = [...futuros, ...pasado];
     const calFut = C.candidatosCalendario(todosFut, { ahoraMin: -1 }).map((c) => { const e = todosFut.find((x) => x.id === c.ref); return { ...c, fecha: e?.fecha, tema: e?.tema, previsto: Boolean(e?.previsto) }; });
+    // …y las citas no deportivas que vuelven cada año (Black Friday, Eurovisión, Goya…)
+    for (const ci of citasEntre(sumarDias(dia, 1), sumarDias(dia, 30))) {
+      const plan = futuros.find((e) => Math.abs(Date.parse(e.fecha) - Date.parse(ci.fecha)) <= 3 * 864e5 && enTema(e.tema, ci.claves));
+      for (const k of clavesSeñal(ci)) calFut.push({ etiqueta: k, fecha: ci.fecha, tema: ci.tema, ref: `cita:${ci.tema}`, cita: true, aprox: ci.aprox, sinPauta: !plan });
+    }
     const candidatos = C.conPiezas(C.combinar(señales, { descartados: sel.descartados }), piezas).map((c) => {
       const f = C.eventoFuturo(c, calFut);
       if (!f) return c;
       const dias = Math.round((Date.parse(f.fecha) - Date.parse(dia)) / 864e5);
-      return { ...c, puntos: Math.round(c.puntos * (dias <= 2 ? 0.9 : 0.6)), futuro: { fecha: f.fecha, tema: f.tema, dias, ref: f.ref, previsto: f.previsto } };
+      return { ...c, puntos: Math.round(c.puntos * (dias <= 2 ? 0.9 : 0.6)), futuro: { fecha: f.fecha, tema: f.tema, dias, ref: f.ref, previsto: f.previsto || f.aprox, sinPauta: f.previsto || f.sinPauta } };
     }).sort((a, b) => b.puntos - a.puntos);
     if (src.fresco) await guardarFuturas(store, dia, candidatos).catch(() => {});
     // Elegidos sin URL: la de la pieza de MD más reciente sobre ese tema (sugerencia, no se guarda sola)
@@ -139,7 +144,7 @@ export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date
       // Citas no deportivas que hay que empezar a trabajar en estas fechas (aunque el día sea después)
       const lejos = await pauta.leer(dia, sumarDias(r.hasta, 60));
       const citas = citasEntre(dia, sumarDias(r.hasta, 60)).filter((c) => c.publicar_desde <= r.hasta).map((c) => {
-        const plan = lejos.find((e) => Math.abs(Date.parse(e.fecha) - Date.parse(c.fecha)) <= 3 * 864e5 && c.claves.some((k) => k.split(' ').every((w) => ` ${norm(e.tema).replace(/[^a-z0-9]+/g, ' ')} `.includes(` ${w} `))));
+        const plan = lejos.find((e) => Math.abs(Date.parse(e.fecha) - Date.parse(c.fecha)) <= 3 * 864e5 && enTema(e.tema, c.claves));
         return { ...c, planificado: plan ? { fecha: plan.fecha, tema: plan.tema, id: plan.id } : null };
       });
       return { ...r, sc: hayHistorico, tracker, citas };
@@ -310,7 +315,7 @@ ${msg ? `<p class="aviso" role="status">${h(msg)}</p>` : ''}
 <section class="panel"><h2>Candidatos <span class="sub">${candidatos.length} temas · puntuación de 0 a 100</span></h2>
 ${candidatos.slice(0, 40).map((c) => `<div class="cand">
   <div class="score">${c.puntos}<small>${c.fuentes.length > 1 ? `${c.fuentes.length} fuentes` : 'puntos'}</small></div>
-  <div><div class="et">${h(c.etiqueta)} ${c.futuro ? `<span class="fut" title="${h(c.futuro.tema)}">${c.futuro.previsto ? 'previsto el' : 'es el'} ${h(fechaCortaH(c.futuro.fecha))} · ${c.futuro.dias === 1 ? 'mañana' : `dentro de ${c.futuro.dias} días`}${c.futuro.previsto ? ' · aún no está en la pauta' : ''}</span> ` : ''}${c.md ? '<span class="md">● MD ya lo tiene</span>' : c.fuentes.some((f) => f === 'trends' || f === 'organico' || f === 'x') ? '<span class="nomd">○ sin pieza de MD detectada</span>' : ''}</div>
+  <div><div class="et">${h(c.etiqueta)} ${c.futuro ? `<span class="fut" title="${h(c.futuro.tema)}">${c.futuro.previsto ? 'previsto el' : 'es el'} ${h(fechaCortaH(c.futuro.fecha))} · ${c.futuro.dias === 1 ? 'mañana' : `dentro de ${c.futuro.dias} días`}${c.futuro.sinPauta ?? c.futuro.previsto ? ' · aún no está en la pauta' : ''}</span> ` : ''}${c.md ? '<span class="md">● MD ya lo tiene</span>' : c.fuentes.some((f) => f === 'trends' || f === 'organico' || f === 'x') ? '<span class="nomd">○ sin pieza de MD detectada</span>' : ''}</div>
     <ul class="sen">${c.señales.slice(0, 4).map((s) => `<li>${fuenteChip(s.fuente)}${h(s.etiqueta !== c.etiqueta ? `${s.etiqueta} · ` : '')}${h(s.detalle)}</li>`).join('')}</ul>
     ${c.piezas?.length ? `<ul class="piezas">${c.piezas.map((p) => `<li><span class="f md-f">MD</span><a href="${h(p.url)}" target="_blank" rel="noopener">${h(p.titulo)}</a>${p.fecha ? ` <span class="muted">· ${h(horaPieza(p.fecha))}</span>` : ''}</li>`).join('')}</ul>` : c.url ? `<div class="url"><a href="${h(c.url)}" target="_blank" rel="noopener">${h(c.url)}</a></div>` : ''}</div>
   <div class="acc">${esElegido(c) ? '<span class="pill ok">Elegido</span>' : `<form method="post" action="${HI}/seleccion"><input type="hidden" name="dia" value="${dia}"><input type="hidden" name="accion" value="elegir"><input type="hidden" name="etiqueta" value="${h(c.etiqueta)}"><input type="hidden" name="url" value="${h(c.url || '')}"><input type="hidden" name="fuentes" value="${h(c.fuentes.join(','))}"><input type="hidden" name="ref" value="${h(c.id)}"><button class="pri" style="padding:5px 11px">+ Elegir</button></form>`}
@@ -425,6 +430,12 @@ ${consultas.length ? `<h3 style="margin-top:16px">Consultas que más aportan</h3
 }
 
 /* ----------------------------------- Trends Tracker ----------------------------------- */
+
+/** ¿El tema de la pauta nombra la cita? (todas las palabras de alguna de sus claves) */
+function enTema(tema, claves) {
+  const t = ` ${norm(tema).replace(/[^a-z0-9]+/g, ' ')} `;
+  return claves.some((k) => k.split(' ').every((w) => t.includes(` ${w} `)));
+}
 
 const nuevoDirecto = (fecha, tema, notas) => `/pauta/nuevo?${new URLSearchParams({ fecha, tema, notas })}`;
 function filaPropuesta(t) {

@@ -24,7 +24,7 @@ export const CITAS = [
   { tema: 'San Valentín', cat: 'Consumo', m: 2, d: 14, antes: 10, claves: ['san valentin'] },
   { tema: 'Martes de Carnaval', cat: 'Tradiciones', pascua: -47, antes: 10, claves: ['carnaval'] },
   { tema: 'Día de la Mujer (8M)', cat: 'Sociedad', m: 3, d: 8, antes: 3, claves: ['dia mujer', '8m'] },
-  { tema: 'Fallas: la Cremà', cat: 'Tradiciones', m: 3, d: 19, antes: 7, claves: ['fallas', 'crema'] },
+  { tema: 'Fallas: la Cremà', cat: 'Tradiciones', m: 3, d: 19, antes: 7, claves: ['fallas', 'la crema'] },
   { tema: 'Día del Padre', cat: 'Consumo', m: 3, d: 19, antes: 10, claves: ['dia padre'] },
   { tema: 'Cambio de hora (horario de verano)', cat: 'Sociedad', m: 3, wd: 0, n: -1, antes: 5, claves: ['cambio hora'] },
   { tema: 'Semana Santa: Domingo de Ramos', cat: 'Festivos', pascua: -7, antes: 14, claves: ['semana santa', 'domingo ramos'] },
@@ -35,7 +35,7 @@ export const CITAS = [
   { tema: 'Día de la Madre', cat: 'Consumo', m: 5, wd: 0, n: 1, antes: 14, claves: ['dia madre'] },
   { tema: 'Met Gala', cat: 'TV y premios', m: 5, wd: 1, n: 1, antes: 3, claves: ['met gala'] },
   { tema: 'San Isidro', cat: 'Tradiciones', m: 5, d: 15, antes: 3, claves: ['san isidro'] },
-  { tema: 'Selectividad (PAU)', cat: 'Sociedad', m: 6, wd: 2, n: 1, aprox: true, antes: 7, claves: ['selectividad', 'pau', 'ebau'] },
+  { tema: 'Selectividad (PAU)', cat: 'Sociedad', m: 6, wd: 2, n: 1, aprox: true, antes: 7, claves: ['selectividad', 'ebau', 'notas pau', 'examenes pau'] },
   { tema: 'Noche de San Juan', cat: 'Tradiciones', m: 6, d: 23, antes: 7, claves: ['san juan'] },
   { tema: 'Rebajas de verano', cat: 'Consumo', m: 7, d: 1, antes: 5, claves: ['rebajas'] },
   { tema: 'Orgullo (Madrid)', cat: 'Sociedad', m: 7, wd: 6, n: 1, aprox: true, antes: 7, claves: ['orgullo'] },
@@ -45,7 +45,7 @@ export const CITAS = [
   { tema: 'La Tomatina', cat: 'Tradiciones', m: 8, wd: 3, n: -1, antes: 3, claves: ['tomatina'] },
   { tema: 'Vuelta al cole', cat: 'Consumo', m: 9, d: 8, aprox: true, antes: 14, claves: ['vuelta cole'] },
   { tema: 'Premios Nobel', cat: 'Ciencia', m: 10, wd: 1, n: 1, aprox: true, antes: 2, claves: ['nobel'] },
-  { tema: 'Fiesta Nacional: desfile del 12 de octubre', cat: 'Festivos', m: 10, d: 12, antes: 3, claves: ['12 octubre', 'desfile', 'hispanidad'] },
+  { tema: 'Fiesta Nacional: desfile del 12 de octubre', cat: 'Festivos', m: 10, d: 12, antes: 3, claves: ['desfile 12 octubre', 'desfile fuerzas armadas', 'dia hispanidad'] },
   { tema: 'Premios Princesa de Asturias', cat: 'TV y premios', m: 10, wd: 5, n: -1, aprox: true, antes: 3, claves: ['princesa asturias'] },
   { tema: 'Cambio de hora (horario de invierno)', cat: 'Sociedad', m: 10, wd: 0, n: -1, antes: 5, claves: ['cambio hora'] },
   { tema: 'Halloween', cat: 'Tradiciones', m: 10, d: 31, antes: 10, claves: ['halloween'] },
@@ -64,7 +64,26 @@ export const CITAS = [
   { tema: 'Premios Goya: gala', cat: 'TV y premios', fechas: { 2025: '02-08', 2026: '02-28' }, m: 2, wd: 6, n: 2, aprox: true, antes: 10, claves: ['goya'] },
   { tema: 'Premios Óscar: nominaciones', cat: 'TV y premios', fechas: { 2026: '01-22' }, m: 1, wd: 4, n: 4, aprox: true, antes: 3, claves: ['oscar nominaciones', 'nominados oscar', 'nominaciones oscar'] },
   { tema: 'Premios Óscar: gala', cat: 'TV y premios', fechas: { 2025: '03-02', 2026: '03-15', 2027: '03-14' }, m: 3, wd: 0, n: 2, aprox: true, antes: 10, claves: ['oscar', 'oscars'] },
+  // Más galas y citas con mucha búsqueda en España
+  { tema: 'Premios Grammy', cat: 'TV y premios', m: 2, wd: 0, n: 1, aprox: true, antes: 3, claves: ['grammy', 'grammys'] },
+  { tema: 'Super Bowl: espectáculo del descanso', cat: 'TV y premios', m: 2, wd: 0, n: 2, aprox: true, antes: 7, claves: ['super bowl descanso', 'halftime show', 'medio tiempo super bowl'] },
+  { tema: 'Premios Emmy', cat: 'TV y premios', m: 9, wd: 0, n: 3, aprox: true, antes: 3, claves: ['emmy', 'emmys'] },
+  { tema: 'Festival de Cannes: inauguración', cat: 'TV y premios', m: 5, wd: 2, n: 2, aprox: true, antes: 3, claves: ['cannes'] },
+  { tema: 'Festival de San Sebastián: inauguración', cat: 'TV y premios', m: 9, wd: 5, n: 3, aprox: true, antes: 3, claves: ['festival san sebastian', 'zinemaldia'] },
+  { tema: 'Premios Ondas', cat: 'TV y premios', m: 11, wd: 4, n: 1, aprox: true, antes: 2, claves: ['premios ondas'] },
+  { tema: 'Ramadán: inicio', cat: 'Tradiciones', fechas: { 2026: '02-18', 2027: '02-08', 2028: '01-28', 2029: '01-16', 2030: '01-06' }, antes: 3, claves: ['ramadan'] },
+  { tema: 'Día de Todos los Santos', cat: 'Festivos', m: 11, d: 1, antes: 3, claves: ['todos santos'] },
+  { tema: 'Día de Andalucía', cat: 'Festivos', m: 2, d: 28, antes: 2, claves: ['dia andalucia'] },
+  { tema: 'Puente de mayo (Día del Trabajador)', cat: 'Festivos', m: 5, d: 1, antes: 5, claves: ['puente mayo', 'dia trabajador'] },
+  { tema: 'Día del Orgullo Friki / Star Wars Day', cat: 'Sociedad', m: 5, d: 4, antes: 1, claves: ['star wars day'] },
+  { tema: 'Eclipse / superluna', cat: 'Ciencia', fechas: { 2026: '08-12', 2027: '08-02', 2028: '01-26' }, antes: 30, claves: ['eclipse'] },
 ];
+
+// Palabras sueltas que bastan para reconocer la cita en una tendencia (las demás claves necesitan 2+ palabras)
+const DISTINTIVAS = new Set(['eurovision', 'halloween', 'goya', 'oscar', 'oscars', 'grammy', 'grammys', 'emmy', 'emmys', 'nobel', 'perseidas', 'tomatina', 'wrapped', 'inocentes', 'campanadas', 'nochevieja', 'cabalgata', 'carnaval', 'fallas', 'chupinazo', 'selectividad', 'ebau', 'rebajas', 'cannes', 'zinemaldia', 'ramadan', 'eclipse']);
+
+/** Textos con los que reconocer la cita en una tendencia de hoy (evita palabras ambiguas como «pau» o «renta»). */
+export const clavesSeñal = (c) => c.claves.filter((k) => k.split(' ').length >= 2 || DISTINTIVAS.has(k));
 
 const P2 = (n) => String(n).padStart(2, '0');
 const iso = (y, m, d) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
