@@ -130,3 +130,12 @@ export function citasEntre(desde, hasta, citas = CITAS) {
   }
   return out.sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
+
+/** ¿El texto nombra la cita? (todas las palabras de alguna de sus claves, como palabras enteras) */
+export function enTema(tema, claves) {
+  const t = ` ${String(tema ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `;
+  return claves.some((k) => k.split(' ').every((w) => t.includes(` ${w} `)));
+}
+
+/** La cita del calendario a la que se refiere un tema (o null). */
+export const citaDe = (tema, citas = CITAS) => citas.find((c) => enTema(tema, c.claves)) || null;

@@ -13,6 +13,7 @@ import { norm, parseTable } from '../pauta.js';
 import { sumarDias } from '../planificacion/modelo.js';
 import { candidatosCalendario, eventoFuturo, fichas } from './motor.js';
 import { claveEvento } from './historico.js';
+import { citaDe, fechaYPrecision } from './recurrentes.js';
 
 export const CONSULTA_TRACKER = `SELECT date(fetched_at) AS fecha, term, MAX(traffic_bucket_value) AS trafico, category, entity_kind
 FROM snapshots
@@ -115,9 +116,17 @@ export async function analizarTracker(filas, pauta, { hoy } = {}) {
   for (const a of Object.values(aprendidas)) enPauta.push({ ...a, dias_antes: Math.round((Date.parse(a.fecha_evento) - Date.parse(a.primera)) / 864e5) });
   const año = (f, n) => `${Number(f.slice(0, 4)) + n}${f.slice(4)}`;
   const lista = [...propuestas.values()].map((p) => {
-    let proxima = año(p.pico, 1);
-    while (hoy && proxima < hoy) proxima = año(proxima, 1);
-    return { ...p, veces: p.episodios.length, proxima, dias_antes: Math.round((Date.parse(p.pico) - Date.parse(p.primera)) / 864e5) };
+    // Si es una cita del calendario (Black Friday, cambio de hora…), la próxima fecha sale de su regla
+    const cita = citaDe(p.tema);
+    let proxima = null; let aprox = false;
+    if (cita) {
+      for (let y = Number(p.pico.slice(0, 4)) + 1; y <= Number(p.pico.slice(0, 4)) + 4 && !proxima; y++) {
+        const f = fechaYPrecision(cita, y);
+        if (f && (!hoy || f.fecha >= hoy)) ({ fecha: proxima, aprox } = f);
+      }
+    }
+    if (!proxima) { proxima = año(p.pico, 1); aprox = true; while (hoy && proxima < hoy) proxima = año(proxima, 1); }
+    return { ...p, veces: p.episodios.length, proxima, aprox, cita: cita?.tema || null, dias_antes: Math.round((Date.parse(p.pico) - Date.parse(p.primera)) / 864e5) };
   }).sort((a, b) => b.trafico - a.trafico);
   return { episodios: eps.length, aprendidas, enPauta: enPauta.sort((a, b) => a.fecha_evento.localeCompare(b.fecha_evento)), propuestas: lista };
 }

@@ -16,7 +16,7 @@ import * as C from './motor.js';
 import { guardarFoto, anticipar, temaDeClave, claveEvento } from './historico.js';
 import { tandaSC, serieSC, momento, momentoAlrededor } from './sc-historico.js';
 import { CONSULTA_TRACKER, parseTracker, analizarTracker } from './tracker.js';
-import { citasEntre, clavesSeñal } from './recurrentes.js';
+import { citasEntre, clavesSeñal, enTema } from './recurrentes.js';
 import { norm } from '../pauta.js';
 
 export const HI = '/hoy-interesa';
@@ -193,7 +193,7 @@ export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date
           const filas = parseTracker(f.get('datos') || '');
           if (!filas.length) throw new Error('No hay filas con fecha y término.');
           r = await analizarTracker(filas, new Pauta(await getPauta()), { hoy: dia });
-          r.filas = filas.length; r.desde = filas[0].fecha; r.hasta = filas.at(-1).fecha;
+          const fs = filas.map((x) => x.fecha).sort(); r.filas = filas.length; r.desde = fs[0]; r.hasta = fs.at(-1);
         } catch (e) { return html(paginaTracker({ error: e.message, previo: await store.get('tracker_resumen') })); }
         // Lo aprendido se suma al registro de tendencias a futuro (sin pisar lo visto en vivo)
         const fut = (await store.get('futuras')) || {};
@@ -431,17 +431,11 @@ ${consultas.length ? `<h3 style="margin-top:16px">Consultas que más aportan</h3
 
 /* ----------------------------------- Trends Tracker ----------------------------------- */
 
-/** ¿El tema de la pauta nombra la cita? (todas las palabras de alguna de sus claves) */
-function enTema(tema, claves) {
-  const t = ` ${norm(tema).replace(/[^a-z0-9]+/g, ' ')} `;
-  return claves.some((k) => k.split(' ').every((w) => t.includes(` ${w} `)));
-}
-
 const nuevoDirecto = (fecha, tema, notas) => `/pauta/nuevo?${new URLSearchParams({ fecha, tema, notas })}`;
 function filaPropuesta(t) {
   const ult = t.episodios.at(-1);
   return `<tr><td><b>${h(t.tema)}</b><div class="anos">tendencia del ${fechaCorta(ult.primera)} al ${fechaCorta(ult.ultima)} ${ult.pico.slice(0, 4)} · pico ${fechaCorta(t.pico)} (${nfmt(t.trafico)}+ búsquedas)${t.veces > 1 ? ` · ${t.veces} veces` : ''}</div></td>
-<td>hacia el <b>${fechaCorta(t.proxima)} ${t.proxima.slice(0, 4)}</b><div class="anos">empezó ${t.dias_antes} días antes del pico</div></td>
+<td>${t.aprox === false ? '' : 'hacia el '}<b>${fechaCorta(t.proxima)} ${t.proxima.slice(0, 4)}</b><div class="anos">${t.cita ? `${h(t.cita)} (calendario) · ` : ''}empezó ${t.dias_antes} días antes del pico</div></td>
 <td style="text-align:right"><a class="btn" href="${h(nuevoDirecto(t.proxima, t.tema, `Del Trends Tracker: pico el ${t.pico} con ${t.trafico}+ búsquedas; empezó ${t.dias_antes} días antes.`))}">+ A la planificación</a></td></tr>`;
 }
 

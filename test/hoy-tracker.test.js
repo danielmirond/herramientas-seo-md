@@ -78,7 +78,7 @@ test('Anticipar: citas no deportivas, con lo ya planificado marcado', async () =
   // Tracker: lo no deportivo con fecha también se propone
   const csv = 'fecha,term,trafico,category,entity_kind\n2026-05-14,eurovision 2026,200000,Entertainment,\n2026-05-16,eurovision 2026,500000,Entertainment,\n2026-06-02,muere actor famoso,200000,Entertainment,';
   const t = await (await handle(new Request('https://x/api/hoy-interesa/tracker', { method: 'POST', body: new URLSearchParams({ datos: csv }) }))).json();
-  assert.deepEqual(t.propuestas.map((p) => [p.tema, p.ambito, p.proxima]), [['eurovision 2026', 'otros', '2027-05-16']]);
+  assert.deepEqual(t.propuestas.map((p) => [p.tema, p.ambito, p.proxima]), [['eurovision 2026', 'otros', '2027-05-15']]);
 });
 
 test('Candidatos ahora: una tendencia de una cita no deportiva sale con «es el 31 dic»', async () => {
@@ -96,4 +96,16 @@ test('Candidatos ahora: una tendencia de una cita no deportiva sale con «es el 
   assert.ok(!r.candidatos.find((x) => /cubars/i.test(x.etiqueta)).futuro);
   const html = await (await handle(new Request('http://x/hoy-interesa'))).text();
   assert.match(html, /es el 31 dic\.? · dentro de 26 días · aún no está en la pauta/);
+});
+
+test('tracker: si el tema es una cita del calendario, la próxima fecha sale de su regla', async () => {
+  const pautaStore = memoryStore();
+  await pautaStore.set('meses', []); await pautaStore.set('historico_cargado', true);
+  const lectores = { trends: async () => [], organico: async () => [], marfeel: async () => [], x: async () => [], sitemap: async () => [] };
+  const { handle } = createHoyHandler({ store: memoryStore(), pautaStore, now: () => Date.parse('2026-12-05T10:00:00Z'), lectores });
+  const csv = 'fecha,term,trafico,category,entity_kind\n2026-11-27,black friday,1000000,Shopping,EVENT\n2026-05-16,eurovision 2026,500000,Entertainment,';
+  const t = await (await handle(new Request('https://x/api/hoy-interesa/tracker', { method: 'POST', body: new URLSearchParams({ datos: csv }) }))).json();
+  const bf = t.propuestas.find((p) => p.tema === 'black friday');
+  assert.deepEqual([bf.proxima, bf.aprox, bf.cita], ['2027-11-26', false, 'Black Friday']);
+  assert.equal(t.resumen.desde, '2026-05-16');
 });
