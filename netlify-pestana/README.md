@@ -38,10 +38,13 @@ Añade a `informe-diario-md.netlify.app` una pestaña **Afiliación** (`/afiliac
    | `TEAMS_REPORT_WEBHOOK_URL` | otro canal solo para el informe diario | no |
    | `TEAMS_FORMAT` | `adaptivecard` si usáis Workflows en vez del conector clásico | no |
 
-4. **Enlace a la pestaña desde la portada**. En el `index` del informe, justo después del `<p>` de la cabecera:
+4. **Portada como sitio de herramientas del equipo SEO**. En el `index` del informe, cambia la línea pequeña de la cabecera y añade las pestañas justo después del `<p>`:
    ```html
-   <nav class="tabs"><a href="/" class="on" aria-current="page">Informes de audiencia</a><a href="/afiliacion">Afiliación</a></nav>
+   <h1><small>Mundo Deportivo · Herramientas del equipo SEO</small>Informes diarios de audiencia</h1>
+   …
+   <nav class="tabs" aria-label="Herramientas del equipo SEO"><a href="/" class="on" aria-current="page">Informes de audiencia</a><a href="/afiliacion">Afiliación</a></nav>
    ```
+   Para añadir más herramientas en el futuro, basta con otro `<a>` en esta barra (y en la de `afiliacion/netlify/ui.js`).
    y en su `<style>`:
    ```css
    nav.tabs{display:flex;gap:2px;margin-top:18px;flex-wrap:wrap}

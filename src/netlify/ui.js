@@ -86,14 +86,14 @@ code{background:var(--chip);padding:1px 5px;border-radius:3px;font-size:12.5px}
 export function layout({ title, sub, body, msg, err, abiertas = 0 }) {
   const subs = [['', 'Alertas'], ['/informes', 'Informe diario'], ['/normas', 'Normas'], ['/revisar', 'Revisar URL'], ['/ejecuciones', 'Ejecuciones']];
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title>${abiertas ? `(${abiertas}) ` : ''}${h(title)} · Afiliación · Mundo Deportivo</title>
+<title>${abiertas ? `(${abiertas}) ` : ''}${h(title)} · Afiliación · Herramientas del equipo SEO · Mundo Deportivo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
 <style>${CSS}</style></head><body><div class="wrap">
 <header>
-  <h1><small>Mundo Deportivo · SEO</small>Alertas de afiliación</h1>
+  <h1><small>Mundo Deportivo · Herramientas del equipo SEO</small>Alertas de afiliación</h1>
   <p>URLs publicadas que no llevan los enlaces de afiliación que exige su tipo de contenido. Se revisan solas cada hora y los avisos llegan también a Teams.</p>
-  <nav class="tabs" aria-label="Secciones"><a href="/">Informes de audiencia</a><a href="${B}" class="on" aria-current="page">Afiliación${abiertas ? ` (${abiertas})` : ''}</a></nav>
+  <nav class="tabs" aria-label="Herramientas del equipo SEO"><a href="/">Informes de audiencia</a><a href="${B}" class="on" aria-current="page">Afiliación${abiertas ? ` (${abiertas})` : ''}</a></nav>
 </header>
 <nav class="sub" aria-label="Afiliación">${subs.map(([p, l]) => `<a href="${B}${p}"${sub === p ? ' class="on" aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
 ${msg ? `<p class="aviso" role="status">${h(msg)}</p>` : ''}${err ? `<p class="aviso err" role="alert">${h(err)}</p>` : ''}
