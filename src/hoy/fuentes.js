@@ -42,7 +42,30 @@ export async function leerTrends({ geo = process.env.HOY_TRENDS_GEO || 'ES', fet
 
 const b64url = (b) => Buffer.from(b).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 
+const tokens = new Map();
 async function tokenGoogle(sa, fetchImpl) {
+  const c = tokens.get(sa.client_email);
+  if (c && c.exp > Date.now() + 60e3) return c.token;
+  const t = await pedirToken(sa, fetchImpl);
+  tokens.set(sa.client_email, { token: t, exp: Date.now() + 3300e3 });
+  return t;
+}
+
+/** Consulta genérica a la API de Search Console (searchAnalytics.query). */
+export async function consultaSC({ startDate, endDate, dimensions = ['query'], rowLimit = 1000, type = 'web', sa = process.env.GSC_SERVICE_ACCOUNT, site = process.env.GSC_SITE, fetchImpl = fetch }) {
+  if (!sa || !site) throw new Error('Falta GSC_SERVICE_ACCOUNT / GSC_SITE');
+  const cuenta = typeof sa === 'string' ? JSON.parse(sa) : sa;
+  const token = await tokenGoogle(cuenta, fetchImpl);
+  const r = await fetchImpl(`https://searchconsole.googleapis.com/webmasters/v3/sites/${encodeURIComponent(site)}/searchAnalytics/query`, {
+    method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ startDate, endDate, dimensions, type, dataState: 'all', rowLimit }),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error?.message || `HTTP ${r.status}`);
+  return j.rows || [];
+}
+
+async function pedirToken(sa, fetchImpl) {
   const now = Math.floor(Date.now() / 1000);
   const head = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
   const claims = b64url(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/webmasters.readonly', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }));

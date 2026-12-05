@@ -5,8 +5,6 @@ const { handle: afiliacion, tickProgramado } = await import('../src/netlify/hand
 const { handle: pauta } = await import('../src/planificacion/handler.js');
 const { handle: hoy } = await import('../src/hoy/handler.js');
 const { handle: discover } = await import('../src/discover/handler.js');
-const { handle: hoy } = await import('../src/hoy/handler.js');
-const { handle: discover } = await import('../src/discover/handler.js');
 const PORT = Number(process.env.PORT || 8888);
 http.createServer(async (req, res) => {
   if (req.url === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return res.end('<p>Aquí va el archivo de Informes de audiencia. <a href="/afiliacion">Afiliación</a> · <a href="/pauta">Planificación de directos</a></p>'); }

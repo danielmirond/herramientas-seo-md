@@ -2,6 +2,8 @@
  * Pestaña «Hoy interesa» (Herramientas del equipo SEO · MD).
  *   /hoy-interesa             candidatos del momento + selección del día
  *   /api/hoy-interesa         JSON con candidatos y selección
+ *   /hoy-interesa/anticipar   qué vuelve en las próximas semanas (pauta de otros años + histórico)
+ *   /hoy-interesa/cuando?q=   «¿cuándo interesa…?»: curva de clics orgánicos (Search Console guardado)
  * Candidatos a partir de Google Trends, Search Console (orgánico), Marfeel y la pauta de directos.
  * Datos en Netlify Blobs (almacén «hoy»): selección por día y caché de fuentes (10 min).
  */
@@ -11,6 +13,8 @@ import { Pauta } from '../planificacion/handler.js';
 import { hoy as hoyMadrid, sumarDias } from '../planificacion/modelo.js';
 import * as F from './fuentes.js';
 import * as C from './motor.js';
+import { guardarFoto, anticipar, temaDeClave } from './historico.js';
+import { tandaSC, serieSC, momento, momentoAlrededor } from './sc-historico.js';
 
 export const HI = '/hoy-interesa';
 const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,8 +27,10 @@ function usuario(req) {
   try { return Buffer.from(v, 'base64').toString().split(':')[0] || 'web'; } catch { return 'web'; }
 }
 const minutosMadrid = (t) => { const d = new Date(new Date(t).toLocaleString('en-US', { timeZone: 'Europe/Madrid' })); return d.getHours() * 60 + d.getMinutes(); };
+const json = (r) => new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+const html = (s) => new Response(s, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 
-export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date.now(), lectores = {} } = {}) {
+export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date.now(), lectores = {}, consultaSC, gsc = () => Boolean(process.env.GSC_SERVICE_ACCOUNT && process.env.GSC_SITE) } = {}) {
   const dir = process.env.AFILIACION_STORE_DIR;
   let sp = null; let pp = null;
   const getStore = () => (sp ||= storeOpt ? Promise.resolve(storeOpt) : dir ? Promise.resolve(fileStore(`${dir}/hoy`)) : blobsStore('hoy'));
@@ -38,7 +44,7 @@ export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date
     const [trends, organico, marfeel] = await Promise.all([L.trends(), L.organico({ hoy: dia }), L.marfeel()]);
     const nuevo = { t: now(), dia, trends, organico, marfeel };
     await store.set('cache', nuevo);
-    return nuevo;
+    return { ...nuevo, fresco: true };
   }
 
   async function calcular(store, dia, forzar = false) {
@@ -62,7 +68,46 @@ export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date
       organico: { n: src.organico.items.length, error: src.organico.error, desactivada: src.organico.desactivada },
       marfeel: { n: src.marfeel.items.length, error: src.marfeel.error, desactivada: src.marfeel.desactivada },
     };
-    return { dia, actualizado: src.t, candidatos, seleccion: sel, estado };
+    const r = { dia, actualizado: src.t, candidatos, seleccion: sel, estado, fuentes: { trends: src.trends.items, organico: src.organico.items } };
+    // Cada vez que se refrescan las fuentes, foto de la hora para el histórico
+    if (src.fresco) await guardarFoto(store, r, { hora: Math.floor(ahora / 60) }).catch(() => {});
+    return r;
+  }
+
+  /** Tarea programada (cada hora): refresca y guarda la foto; si hay Search Console, avanza el relleno. */
+  async function programado() {
+    const store = await getStore();
+    const dia = hoyMadrid(now());
+    const r = await calcular(store, dia, true);
+    const sc = gsc() ? await tandaSC(store, { hoy: dia, ...(consultaSC ? { consulta: consultaSC } : {}), ahora: now }).catch((e) => ({ error: e.message })) : null;
+    return { dia, candidatos: r.candidatos.length, sc };
+  }
+
+  async function datosAnticipar(store, dia, dias) {
+    const pauta = new Pauta(await getPauta());
+    const hayHistorico = Boolean(await store.get('sc_estado'));
+    return anticipar({
+      pauta, dia, dias,
+      leerDia: async (f) => ({ foto: await store.get(`foto:${f}`), sel: await store.get(`dia:${f}`) }),
+      momentoSC: hayHistorico ? (tema, fecha) => momentoAlrededor(store, tema, fecha) : null,
+    }).then((r) => ({ ...r, sc: hayHistorico }));
+  }
+
+  async function datosCuando(store, tema, dia) {
+    const st = await store.get('sc_estado');
+    if (!st) return { tema, sc: false, serie: [], consultas: [], momentos: [] };
+    const desde = st.mas_antiguo; const hasta = sumarDias(dia, -1);
+    const s = await serieSC(store, tema, { desde, hasta });
+    // Picos separados (cada uno, su ventana de ±21 días)
+    const momentos = []; let resto = s.serie.map((x) => ({ ...x }));
+    for (let k = 0; k < 5; k++) {
+      const m = momento(resto);
+      if (!m || m.clics_pico < 10) break;
+      momentos.push(m);
+      const ini = sumarDias(m.empieza, -7); const fin = sumarDias(m.termina, 7);
+      resto = resto.map((x) => (x.fecha >= ini && x.fecha <= fin ? { ...x, clics: 0 } : x));
+    }
+    return { tema, sc: true, desde, hasta, serie: s.serie, consultas: s.consultas, momentos: momentos.sort((a, b) => a.pico.localeCompare(b.pico)) };
   }
 
   async function handle(req) {
@@ -72,6 +117,16 @@ export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date
     const store = await getStore();
     const dia = /^\d{4}-\d{2}-\d{2}$/.test(q.get('dia') || '') ? q.get('dia') : hoyMadrid(now());
 
+    if (p === `${HI}/anticipar` || p === '/api/hoy-interesa/anticipar') {
+      const dias = Math.min(60, Math.max(3, Number(q.get('dias')) || 14));
+      const r = await datosAnticipar(store, dia, dias);
+      return p.startsWith('/api') ? json(r) : html(paginaAnticipar(r));
+    }
+    if (p === `${HI}/cuando` || p === '/api/hoy-interesa/cuando') {
+      const tema = (q.get('q') || '').trim().slice(0, 80);
+      const r = tema ? await datosCuando(store, tema, dia) : { tema: '', sc: Boolean(await store.get('sc_estado')) };
+      return p.startsWith('/api') ? json(r) : html(paginaCuando(r));
+    }
     if (p === '/api/hoy-interesa') {
       const r = await calcular(store, dia, q.get('actualizar') === '1');
       return new Response(JSON.stringify(r), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -101,7 +156,7 @@ export function createHoyHandler({ store: storeOpt, pautaStore, now = () => Date
     return new Response('No encontrado', { status: 404 });
   }
 
-  return { handle, calcular };
+  return { handle, calcular, programado };
 }
 
 const CSS_H = `
@@ -146,6 +201,7 @@ function pagina({ dia, actualizado, candidatos, seleccion, estado, msg }) {
   <p>Candidatos para el bloque «Hoy interesa» según la pauta de directos, Google Trends, el tráfico orgánico (Search Console) y lo más visto en Marfeel. Lo que confirman varias fuentes sube arriba.</p>
   ${tabs(HI)}
 </header>
+${subnav('')}
 ${msg ? `<p class="aviso" role="status">${h(msg)}</p>` : ''}
 <div class="linea"><b style="font-family:var(--font-d);font-size:22px">${fecha[0].toUpperCase() + fecha.slice(1)}</b><span class="muted">datos de las ${new Date(actualizado).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid' })}</span><a class="btn" href="${HI}?dia=${dia}&actualizar=1">Actualizar</a></div>
 <div class="fuentes">${est('calendario', 'Directos en la pauta')}${est('trends', 'Google Trends')}${est('organico', 'Search Console')}${est('marfeel', 'Marfeel')}</div>
@@ -174,3 +230,90 @@ ${seleccion.elegidos.length ? `<h3 style="margin-top:14px">Para pegar</h3><texta
 
 let instancia;
 export const handle = (req) => (instancia ||= createHoyHandler()).handle(req);
+export const programado = () => (instancia ||= createHoyHandler()).programado();
+
+/* ------------------------------ Anticipar y «¿Cuándo?» ------------------------------ */
+
+const SUBS = [['', 'Candidatos ahora'], ['/anticipar', 'Anticipar'], ['/cuando', '¿Cuándo interesa…?']];
+function subnav(actual) {
+  return `<nav class="sub" aria-label="Hoy interesa">${SUBS.map(([p, l]) => `<a href="${HI}${p}"${actual === p ? ' class="on" aria-current="page"' : ''}>${l}</a>`).join('')}</nav>`;
+}
+const fechaCorta = (f) => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const nfmt = (n) => Number(n || 0).toLocaleString('es-ES');
+
+const CSS_A = `
+.wrap{max-width:1180px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th{text-align:left;font-weight:600;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line)}
+table.t td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+.ok{color:var(--pos);font-weight:600}.ko{color:var(--neg);font-weight:600}
+.anos{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12.5px}
+.cols2{display:grid;grid-template-columns:minmax(0,3fr) minmax(260px,2fr);gap:20px;align-items:start}
+@media (max-width:900px){.cols2{grid-template-columns:1fr}}
+.curva{width:100%;height:180px;display:block}
+.curva rect{fill:var(--accent)}.curva rect.pico{fill:var(--neg)}
+.curva text{font-size:10px;fill:var(--muted);font-family:var(--font-b)}
+.mom{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}
+.mom div{border:1px solid var(--line);border-radius:6px;padding:10px}
+.mom b{font-family:var(--font-d);font-size:20px}
+`;
+
+function cabecera(titulo, intro, sub, extra = '') {
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>${h(titulo)} · Hoy interesa · Mundo Deportivo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>${CSS}${CSS_H}${CSS_A}${extra}</style></head><body><div class="wrap">
+<header><h1><small>Mundo Deportivo · Herramientas del equipo SEO</small>Hoy interesa</h1><p>${intro}</p>${tabs(HI)}</header>
+${subnav(sub)}`;
+}
+
+const sinSC = `<p class="aviso">Search Console aún no está conectado, así que falta saber <b>cuándo</b> empieza a buscarse cada tema. Con <code>GSC_SERVICE_ACCOUNT</code> y <code>GSC_SITE</code> en Netlify, la herramienta guarda los últimos 16 meses de consultas orgánicas sola (unas horas de relleno) y desde entonces cada día nuevo.</p>`;
+
+function paginaAnticipar({ dia, hasta, recurrentes, eventos, partidos, proximos, pasado, sc }) {
+  const sinPlan = eventos.filter((r) => !r.planificado);
+  const fila = (r) => `<tr>
+    <td><b>${h(r.nombre)}</b><div class="anos">${r.tipo === 'partido' ? 'Partido' : 'Evento'} · ${r.años.join(', ')}${r.ejemplos[0] ? ` · último: ${fechaCorta(r.ejemplos[0].fecha)} ${r.ejemplos[0].fecha.slice(0, 4)}` : ''}</div></td>
+    <td>${r.planificado ? `<span class="ok">✓ ${fechaCorta(r.planificado.fecha)}</span><div class="anos">${h(r.planificado.tema)}</div>` : `<span class="ko">Sin planificar</span><div class="anos">hacia el ${fechaCorta(r.esperado)}</div>`}</td>
+    <td>${r.sc ? `Empezó a buscarse <b>${r.sc.dias_antes_evento} días antes</b>, pico el ${fechaCorta(r.sc.pico)} (${nfmt(r.sc.clics_pico)} clics)<div class="anos">Publicar antes del <b>${fechaCorta(r.sc.publicar_antes)}</b>${r.sc.consultas?.[0] ? ` · «${h(r.sc.consultas[0][0])}»` : ''}</div>` : sc ? '<span class="muted">sin datos orgánicos</span>' : '<span class="muted">—</span>'}</td>
+    <td>${sc ? `<a href="${HI}/cuando?q=${encodeURIComponent(temaDeClave(r.clave))}">Curva</a>` : ''}</td></tr>`;
+  return `${cabecera('Anticipar', 'Lo que vuelve en estas fechas: directos de la pauta de años anteriores (desde 2022), lo que se eligió y fue tendencia, y —con Search Console— cuántos días antes empezó a buscarse.', '/anticipar')}
+<form method="get" action="${HI}/anticipar" class="linea"><b style="font-family:var(--font-d);font-size:22px">Del ${fechaCorta(dia)} al ${fechaCorta(hasta)}</b>
+<label>Días <select name="dias" onchange="this.form.submit()">${[7, 14, 30, 60].map((d) => `<option${Math.round((Date.parse(hasta) - Date.parse(dia)) / 864e5) === d ? ' selected' : ''}>${d}</option>`).join('')}</select></label>
+<input type="hidden" name="dia" value="${dia}"><noscript><button>Ver</button></noscript></form>
+${sc ? '' : sinSC}
+<section class="panel"><h2>Vuelve en estas fechas <span class="sub">${eventos.length} eventos · ${sinPlan.length} sin planificar</span></h2>
+${eventos.length ? `<table class="t"><thead><tr><th>Evento (años en la pauta)</th><th>Este año</th><th>Cuándo interesa</th><th></th></tr></thead><tbody>${eventos.map(fila).join('')}</tbody></table>` : '<p class="vacio">No hay eventos de otros años en estas fechas.</p>'}
+${partidos.length ? `<details style="margin-top:14px"><summary>Partidos que coincidieron en estas fechas otros años (${partidos.length}) · muchas veces es casualidad del calendario</summary><table class="t"><tbody>${partidos.map(fila).join('')}</tbody></table></details>` : ''}
+</section>
+<div class="cols2">
+<section class="panel"><h2>Lo más fuerte ya planificado</h2>
+${proximos.length ? `<table class="t"><tbody>${proximos.map((c) => `<tr><td class="anos">${fechaCorta(c.fecha)}</td><td><b>${h(c.etiqueta)}</b><div class="anos">${h(c.detalle.split(' · ')[0])}</div></td><td style="text-align:right"><b>${c.puntos}</b></td></tr>`).join('')}</tbody></table>` : '<p class="vacio">Nada en la pauta para estas fechas.</p>'}
+</section>
+<section class="panel"><h2>Hoy interesa en otros años</h2>
+${pasado.length ? pasado.slice(0, 12).map((d) => `<h3 style="font-size:16px;margin-top:10px">${fechaCorta(d.fecha)} ${d.fecha.slice(0, 4)}</h3><p class="anos" style="margin:0">${d.temas.map((t) => `${t.elegido ? '<b>' : ''}${h(t.etiqueta)}${t.elegido ? '</b>' : ''}`).join(' · ')}</p>`).join('') : '<p class="muted">El histórico de «Hoy interesa» empieza a guardarse ahora (una foto por hora con candidatos, Trends y orgánico, más lo elegido). Dentro de un año aparecerá aquí lo de estas fechas.</p>'}
+</section></div>
+<footer class="pie"><p>Un tema es recurrente si aparece en la pauta al menos dos años en estas fechas (±3 días), o si es un evento de peso. Los partidos se reconocen por los dos equipos; el resto, por competición y nombre sin sesión ni año. «Publicar antes del» = fecha prevista menos los días que tardó en empezar a buscarse el año pasado.</p></footer>
+</div></body></html>`;
+}
+
+function curvaSVG(serie, momentos) {
+  const con = serie.filter((x) => x.clics != null);
+  if (!con.length) return '';
+  const W = 900; const H = 160; const max = Math.max(...con.map((x) => x.clics), 1); const bw = W / serie.length;
+  const picos = new Set(momentos.map((m) => m.pico));
+  const meses = serie.map((x, i) => (x.fecha.slice(8) === '01' ? `<text x="${(i * bw).toFixed(1)}" y="${H + 14}">${x.fecha.slice(0, 7)}</text>` : '')).join('');
+  return `<svg class="curva" viewBox="0 0 ${W} ${H + 18}" preserveAspectRatio="none" role="img" aria-label="Clics orgánicos diarios">${serie.map((x, i) => (x.clics ? `<rect${picos.has(x.fecha) ? ' class="pico"' : ''} x="${(i * bw).toFixed(1)}" y="${(H - (x.clics / max) * H).toFixed(1)}" width="${Math.max(1, bw - 0.4).toFixed(1)}" height="${((x.clics / max) * H).toFixed(1)}"><title>${x.fecha}: ${nfmt(x.clics)} clics</title></rect>` : '')).join('')}${meses}</svg>`;
+}
+
+function paginaCuando({ tema, sc, desde, hasta, serie = [], consultas = [], momentos = [] }) {
+  return `${cabecera('¿Cuándo interesa?', 'Escribe un tema y verás sus clics orgánicos día a día en los últimos 16 meses: cuándo empieza a buscarse, cuándo es el pico y cuánto dura. Sirve para saber con cuántos días de antelación publicar.', '/cuando')}
+<form method="get" action="${HI}/cuando" class="form linea"><input type="text" name="q" value="${h(tema)}" placeholder="p. ej. sorteo champions, gp abu dhabi, calendario laliga" style="flex:1;min-width:260px" autofocus><button class="pri">Buscar</button></form>
+${sc ? '' : sinSC}
+${tema && sc ? `<section class="panel"><h2>${h(tema)} <span class="sub">${desde ? `${fechaCorta(desde)} ${desde.slice(0, 4)} – ${fechaCorta(hasta)} ${hasta.slice(0, 4)}` : ''} · ${nfmt(serie.reduce((s, x) => s + (x.clics || 0), 0))} clics</span></h2>
+${momentos.length ? curvaSVG(serie, momentos) + `<div class="mom">${momentos.map((m) => `<div><b>${fechaCorta(m.pico)} ${m.pico.slice(0, 4)}</b><br>pico de ${nfmt(m.clics_pico)} clics<br><span class="anos">empieza ${m.dias_antes} días antes (${fechaCorta(m.empieza)}) · dura hasta el ${fechaCorta(m.termina)}</span></div>`).join('')}</div>` : '<p class="vacio">Ninguna consulta guardada contiene todas esas palabras. Prueba con menos palabras.</p>'}
+${consultas.length ? `<h3 style="margin-top:16px">Consultas que más aportan</h3><table class="t"><tbody>${consultas.map(([c, n]) => `<tr><td>${h(c)}</td><td style="text-align:right">${nfmt(n)}</td></tr>`).join('')}</tbody></table>` : ''}
+</section>` : ''}
+<footer class="pie"><p>Se guardan las 400 consultas con más clics de cada día (web). Una consulta cuenta si contiene todas las palabras buscadas. El inicio es el primer día de la racha que lleva al pico por encima del 20 % del pico y del doble de lo normal.</p></footer>
+</div></body></html>`;
+}

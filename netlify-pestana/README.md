@@ -20,6 +20,15 @@ Candidatos para el bloque «Hoy interesa», ordenados por puntuación (0-100):
 
 Cuando varias fuentes hablan de lo mismo (p. ej. el Barça - Celta en la pauta, en Trends y como consulta que sube en Search Console) se juntan en un solo candidato y sube. Se marca si MD ya tiene pieza o no (oportunidad). El equipo elige, ordena, renombra y copia la **selección del día** (queda guardada con quién la editó) y puede descartar candidatos. Las fuentes se consultan como mucho cada 10 minutos («Actualizar» fuerza). JSON en `/api/hoy-interesa`.
 
+### Histórico para anticiparse
+
+- **Fotos por hora**: la función programada `hoy-interesa-historico.mjs` (minuto 7 de cada hora) guarda qué temas eran candidatos, con su puntuación y fuentes, lo que había en Trends y en Search Console, y lo que el equipo eligió. Así, el año que viene se sabrá qué interesó cada día.
+- **Anticipar** (`/hoy-interesa/anticipar`, JSON en `/api/hoy-interesa/anticipar?dias=14`): cruza la pauta de directos de años anteriores (desde 2022) con la de este año y dice qué eventos vuelven en las próximas 1-8 semanas (GP, sorteos, finales, Vuelta, US Open…), cuáles ya están planificados y cuáles no, y en qué fecha se esperan. Los partidos que coincidieron por casualidad del calendario van aparte.
+- **¿Cuándo interesa…?** (`/hoy-interesa/cuando?q=sorteo champions`): curva diaria de clics orgánicos de las consultas que contienen esas palabras en los últimos 16 meses, con cada pico, el día en que empezó a subir y cuánto duró.
+- Con Search Console conectado, Anticipar añade a cada evento **cuántos días antes empezó a buscarse el año pasado** y la fecha antes de la que conviene publicar.
+
+Search Console: con `GSC_SERVICE_ACCOUNT` y `GSC_SITE`, la función programada rellena sola los 16 meses que guarda Google (unos 20 s de consultas por hora; en un día o dos está completo) y después guarda cada día nuevo. Se guardan las 400 consultas con más clics de cada día, por mes, en el almacén `hoy` de Netlify Blobs (`sc:AAAA-MM`). La cuenta de servicio se crea en Google Cloud (IAM → Cuentas de servicio → Crear clave JSON) y se añade su correo como usuario con permiso **restringido** (solo lectura) en la propiedad de Search Console.
+
 ## Discover (`/discover`)
 
 Embebe la app de Discover Analytics que tenéis en Vercel dentro de la barra de herramientas, con un botón para abrirla aparte. `/discover/ruta` abre esa ruta de la app.
@@ -72,6 +81,7 @@ Se guarda en Netlify Blobs (almacén `pauta`), una clave por mes. Si vuestra sem
    netlify/functions/afiliacion-revision.mjs  ← Afiliación: revisión programada cada 5 min
    netlify/functions/pauta.mjs                ← Planificación de directos
    netlify/functions/hoy-interesa.mjs         ← Hoy interesa
+   netlify/functions/hoy-interesa-historico.mjs ← Hoy interesa: foto horaria e histórico de Search Console
    netlify/functions/discover.mjs             ← Discover (embebe la app de Vercel)
    ```
    Si vuestras funciones están en otra carpeta (mirad `functions` en `netlify.toml`), poned allí los dos `.mjs` y ajustad la ruta del `import`.
