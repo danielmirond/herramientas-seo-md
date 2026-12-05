@@ -1,0 +1,193 @@
+# ============================================================================
+#  NORMAS DE AFILIACIÓN — copia este fichero a config/rules.yaml y edítalo.
+#  Las variables ${ASI} se leen del entorno (.env), para no guardar secretos aquí.
+# ============================================================================
+
+site:
+  name: "Mi Medio"
+  base_url: "https://www.example.com"
+  # Panel público (para los enlaces "Ver en el panel" de Teams)
+  panel_url: "${PANEL_PUBLIC_URL}"
+  user_agent: "AffiliateLinkMonitor/1.0 (+audiencias)"
+
+# ---------------------------------------------------------------------------
+# 1. FUENTES DE URLs
+# ---------------------------------------------------------------------------
+sources:
+  sitemaps:
+    # Admite sitemap index (recorre los hijos) y news sitemaps.
+    - url: "https://www.example.com/sitemap_news.xml"
+      max_age_hours: 72          # ignora URLs con lastmod/publicación más antigua
+    # - url: "https://www.example.com/sitemap_index.xml"
+    #   max_age_hours: 24
+    #   include: ["/compras/", "/tecnologia/"]   # opcional: solo URLs que contengan…
+    #   exclude: ["/tag/", "/autor/"]
+
+  rss:
+    - url: "https://www.example.com/rss/compras.xml"
+      max_age_hours: 72
+
+  # Marfeel: añade las URLs con más tráfico y guarda sus páginas vistas para
+  # priorizar alertas. El endpoint y el formato dependen de tu cuenta de Marfeel
+  # (Compass / Data API): ajusta items_path / url_field / pageviews_field.
+  marfeel:
+    enabled: false
+    endpoint: "${MARFEEL_ENDPOINT}"   # p. ej. URL del informe de top artículos (JSON)
+    method: "GET"
+    headers:
+      Authorization: "Bearer ${MARFEEL_TOKEN}"
+    items_path: "data"               # ruta al array de artículos en el JSON (a.b.c)
+    url_field: "url"
+    pageviews_field: "pageViews"
+    min_pageviews: 500               # solo URLs con al menos N PV
+    max_items: 200
+
+# ---------------------------------------------------------------------------
+# 2. RASTREO
+# ---------------------------------------------------------------------------
+crawl:
+  concurrency: 4
+  timeout_ms: 15000
+  max_urls_per_run: 300
+  recheck_after_hours: 24            # vuelve a revisar URLs sin cambios cada N horas
+  recheck_open_alerts_hours: 3       # las alertas abiertas se revisan más a menudo
+  # Dónde está el cuerpo del artículo (se usa el primer selector que exista).
+  content_selectors:
+    - "[itemprop=articleBody]"
+    - "article .article-body"
+    - ".entry-content"
+    - "article"
+    - "main"
+  # Zonas que NO cuentan (módulos de relacionados, newsletter, etc.)
+  ignore_selectors:
+    - "nav"
+    - "footer"
+    - "aside"
+    - ".related"
+    - ".newsletter"
+    - ".comments"
+
+# ---------------------------------------------------------------------------
+# 3. QUÉ ES UN ENLACE DE AFILIACIÓN
+#    Un enlace cuenta si su host coincide con alguno de "match". Si el matcher
+#    tiene "param", además debe llevar ese parámetro en la URL.
+#    "expected" (opcional): valores válidos del parámetro -> si no coincide se
+#    marca "tag incorrecto" (comisión perdida o tag de otro medio).
+# ---------------------------------------------------------------------------
+affiliate:
+  networks:
+    - id: amazon
+      name: "Amazon Afiliados"
+      match:
+        - { host: "amazon.es", param: "tag" }
+        - { host: "amazon.com", param: "tag" }
+        - { host: "amzn.to" }
+        - { host: "amzn.eu" }
+      expected:
+        tag: ["mimedio-21"]
+    - id: awin
+      name: "Awin"
+      match:
+        - { host: "awin1.com" }
+        - { host: "zenaps.com" }
+    - id: tradedoubler
+      name: "Tradedoubler"
+      match:
+        - { host: "tradedoubler.com" }
+        - { host: "clk.tradedoubler.com" }
+    - id: cj
+      name: "CJ Affiliate"
+      match:
+        - { host: "anrdoezrs.net" }
+        - { host: "dpbolvw.net" }
+        - { host: "jdoqocy.com" }
+        - { host: "kqzyfj.com" }
+        - { host: "tkqlhce.com" }
+    - id: admitad
+      name: "Admitad"
+      match:
+        - { host: "ad.admitad.com" }
+    - id: aliexpress
+      name: "AliExpress Portals"
+      match:
+        - { host: "s.click.aliexpress.com" }
+    - id: elcorteingles
+      name: "El Corte Inglés (vía red)"
+      match:
+        - { host: "elcorteingles.es", param: "utm_source" }
+    # Enlaces internos que redirigen a afiliación (p. ej. /go/…)
+    - id: redirect-interno
+      name: "Redirección interna"
+      match:
+        - { host: "www.example.com", path: "^/go/" }
+
+  # Exigir rel="sponsored" (recomendación de Google para enlaces pagados/afiliados)
+  require_rel: ["sponsored"]          # deja [] para no comprobarlo
+
+# ---------------------------------------------------------------------------
+# 4. TIPOS DE CONTENIDO Y SUS NORMAS
+#    Se evalúan en orden: gana el primero que coincida.
+#    detect.mode: any (basta una señal) | all (todas las señales definidas)
+#    Señales: url_patterns (regex), sections (article:section o 1er segmento
+#    de la ruta), title_keywords, schema_types (JSON-LD @type), selectors
+#    (existe un elemento), meta (nombre/propiedad de meta -> regex del valor).
+# ---------------------------------------------------------------------------
+content_types:
+  - id: guia-compra
+    name: "Guía de compra / Comparativa"
+    detect:
+      mode: any
+      url_patterns: ["/mejores-", "comparativa", "/guia-de-compra/"]
+      title_keywords: ["mejores", "comparativa", "guía de compra"]
+      schema_types: ["ItemList"]
+    rules:
+      min_affiliate_links: 3
+      severity: alta
+
+  - id: review
+    name: "Review / Análisis de producto"
+    detect:
+      mode: any
+      url_patterns: ["/analisis/", "/review/", "-review$"]
+      schema_types: ["Review", "Product"]
+    rules:
+      min_affiliate_links: 1
+      severity: alta
+
+  - id: ofertas
+    name: "Ofertas / Chollos"
+    detect:
+      mode: any
+      sections: ["ofertas", "chollos", "escaparate", "compras"]
+      title_keywords: ["oferta", "chollo", "descuento", "black friday", "rebajas", "prime day"]
+    rules:
+      min_affiliate_links: 2
+      networks_any: ["amazon", "awin", "tradedoubler", "aliexpress"]   # al menos un enlace de alguna
+      severity: alta
+
+  - id: noticia-producto
+    name: "Noticia con producto"
+    detect:
+      mode: any
+      selectors: [".product-box", ".affiliate-box", "[data-product]"]
+    rules:
+      min_affiliate_links: 1
+      severity: media
+
+# URLs que nunca se revisan
+exclude:
+  url_patterns: ["/tag/", "/autor/", "/page/\\d+", "\\?"]
+
+# ---------------------------------------------------------------------------
+# 5. AVISOS A MICROSOFT TEAMS
+# ---------------------------------------------------------------------------
+teams:
+  enabled: true
+  webhook_url: "${TEAMS_WEBHOOK_URL}"
+  # messagecard = Incoming Webhook clásico (conector O365)
+  # adaptivecard = Workflows de Teams / Power Automate
+  format: "messagecard"
+  min_severity: "media"            # baja | media | alta
+  notify_resolved: true            # avisar también cuando una URL se corrige
+  max_items_per_message: 15        # resumen por ejecución (se trocea si hay más)
+  mention_text: ""                 # texto opcional al principio (p. ej. "Equipo Commerce:")

@@ -1,0 +1,19 @@
+{
+  "name": "alertas-afiliacion",
+  "version": "1.0.0",
+  "description": "Monitor de URLs sin enlaces de afiliación según normas por tipo de contenido, con panel de alertas y avisos a Microsoft Teams.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "start": "node --no-warnings src/server.js",
+    "check": "node --no-warnings src/cli.js check",
+    "check:url": "node --no-warnings src/cli.js url",
+    "test:teams": "node --no-warnings src/cli.js test-teams",
+    "test": "node --no-warnings --test test/*.test.js"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "yaml": "^2.6.0"
+  }
+}
