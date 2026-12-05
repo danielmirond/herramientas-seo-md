@@ -188,7 +188,7 @@ export class Afiliacion {
 
   /** Recoge las fuentes y crea la cola de la revisión. */
   async iniciarRevision(st, trigger) {
-    const { items, errors } = await collectUrls(this.cfg, this.log);
+    const { items, errors, fuentes } = await collectUrls(this.cfg, this.log);
     const queue = new Map();
     for (const it of items) if (!isExcluded(it.url, this.cfg) && this.needsCheck(st, it)) queue.set(it.url, it);
     const due = (this.cfg.crawl.recheck_open_alerts_hours || 3) * H;
@@ -209,7 +209,7 @@ export class Afiliacion {
     const todo = [...queue.values()]
       .sort((a, b) => (b.pageviews || 0) - (a.pageviews || 0) || String(b.lastmod).localeCompare(String(a.lastmod)))
       .slice(0, this.cfg.crawl.max_urls_per_run || 300);
-    st.cola = { iniciada: iso(), trigger, candidatas: items.length, total: todo.length, hechas: 0, items: todo, nuevas: [], resueltas: [], errores: errors.slice(0, 50) };
+    st.cola = { iniciada: iso(), trigger, fuentes, candidatas: items.length, total: todo.length, hechas: 0, items: todo, nuevas: [], resueltas: [], errores: errors.slice(0, 50) };
     return st.cola;
   }
 
@@ -253,7 +253,7 @@ export class Afiliacion {
     const now = iso();
     for (const id of sent.opened) { const a = st.alertas.find((x) => x.id === id); if (a) a.notified_at = now; }
     st.ejecuciones.unshift({
-      iniciada: c.iniciada, terminada: now, trigger: c.trigger, candidatas: c.candidatas, revisadas: c.hechas,
+      iniciada: c.iniciada, terminada: now, trigger: c.trigger, fuentes: c.fuentes || null, candidatas: c.candidatas, revisadas: c.hechas,
       nuevas: c.nuevas.length, resueltas: c.resueltas.length, errores: [...c.errores, ...sent.errors].slice(0, 50),
     });
     st.ultima_revision = now;

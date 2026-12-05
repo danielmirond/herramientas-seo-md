@@ -4,7 +4,8 @@
  * lo que hay aquí en content_types solo se usa la primera vez.
  *
  * Variables de entorno en Netlify (Site configuration → Environment variables):
- *   AFILIACION_SITEMAPS   URLs de sitemaps separadas por comas
+ *   AFILIACION_SITEMAPS   URLs de sitemaps separadas por comas (si no hay ni sitemaps ni RSS, se usa el
+ *                         sitemap de noticias del robots.txt de MD o, si no, los RSS de la portada)
  *   AFILIACION_RSS        URLs de feeds RSS separadas por comas (opcional)
  *   AMAZON_TAG            tags de Amazon válidos separados por comas (p. ej. mundodeportivo-21)
  *   TEAMS_WEBHOOK_URL     webhook del canal de Teams para las alertas
@@ -23,7 +24,7 @@ export default {
     user_agent: 'MD-AffiliateMonitor/1.0 (+audiencias)',
   },
   sources: {
-    sitemaps: lista(process.env.AFILIACION_SITEMAPS).map((url) => ({ url, max_age_hours: 72 })),
+    sitemaps: lista(process.env.AFILIACION_SITEMAPS || process.env.HOY_SITEMAPS).map((url) => ({ url, max_age_hours: 72 })),
     rss: lista(process.env.AFILIACION_RSS).map((url) => ({ url, max_age_hours: 72 })),
     marfeel: { enabled: false },
   },

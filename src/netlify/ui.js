@@ -105,15 +105,17 @@ ${body}
 </div></body></html>`;
 }
 
+const fuentesTxt = (f) => (f?.urls?.length ? `<p class="muted" style="font-size:13px;margin:6px 0 0">Fuentes${f.origen && f.origen !== 'configuración' ? ` (detectadas en ${h(f.origen)})` : ''}: ${f.urls.map((u) => `<a href="${h(u)}" target="_blank" rel="noopener">${h(u.replace(/^https?:\/\/(www\.)?/, ''))}</a>`).join(' · ')}</p>` : '');
+
 function estadoRevision(st) {
   if (st.cola) {
     const c = st.cola; const p = c.total ? Math.max(4, Math.round((c.hechas / c.total) * 100)) : 4;
-    return `<div class="linea"><span class="pill run">Revisando</span><span>${n(c.hechas)} de ${n(c.total)} URLs · empezó ${fecha(c.iniciada)}</span><span class="muted">avanza cada 5 minutos</span></div>
+    return `<div class="linea"><span class="pill run">Revisando</span><span>${n(c.hechas)} de ${n(c.total)} URLs · empezó ${fecha(c.iniciada)}</span><span class="muted">avanza cada 5 minutos</span></div>${fuentesTxt(c.fuentes)}
 <div class="barra-p" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}"><i style="width:${p}%"></i></div>`;
   }
   const e = st.ejecuciones[0];
-  if (!e) return '<div class="linea"><span class="pill err">Sin revisiones</span><span>Todavía no se ha hecho ninguna revisión.</span></div>';
-  return `<div class="linea"><span class="pill ${e.errores.length ? 'err' : 'ok'}">Última revisión</span><span>${fecha(e.terminada)} · ${n(e.revisadas)} URLs revisadas · ${n(e.nuevas)} alertas nuevas · ${n(e.resueltas)} resueltas${e.errores.length ? ` · ${e.errores.length} errores` : ''}</span></div>`;
+  if (!e) return '<div class="linea"><span class="pill err">Sin revisiones</span><span>Todavía no se ha hecho ninguna revisión. Pulsa «Revisar ahora»: sin configurar nada, lee el sitemap de noticias de MD (o su RSS).</span></div>';
+  return `<div class="linea"><span class="pill ${e.errores.length ? 'err' : 'ok'}">Última revisión</span><span>${fecha(e.terminada)} · ${n(e.candidatas)} URLs en las fuentes · ${n(e.revisadas)} revisadas · ${n(e.nuevas)} alertas nuevas · ${n(e.resueltas)} resueltas${e.errores.length ? ` · ${e.errores.length} errores` : ''}</span></div>${fuentesTxt(e.fuentes)}${e.errores.length && !e.revisadas ? `<p class="muted" style="font-size:13px;margin:6px 0 0">${h(e.errores[0])}</p>` : ''}`;
 }
 
 export function alertasPage({ m, st, filtros }) {

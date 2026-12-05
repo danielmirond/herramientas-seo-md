@@ -66,7 +66,13 @@ export function createHandler({ config = rawConfig, store: storeOpt, log = conso
 
     /* ---------------- Páginas ---------------- */
     if (p === B && req.method === 'GET') {
-      await m.normas(); const st = await m.estado();
+      await m.normas(); let st = await m.estado();
+      // Primera visita sin ninguna revisión: arranca una ya (lee el sitemap de noticias o el RSS)
+      // para que haya datos sin esperar a la función programada; el resto sigue por tandas.
+      if (!st.ejecuciones.length && !st.cola && process.env.AFILIACION_PRIMERA !== '0') {
+        await m.tick({ budgetMs: 6000, trigger: 'primera visita' }).catch((e) => log.warn?.(`[afiliacion] ${e.message}`));
+        st = await m.estado();
+      }
       const filtros = { status: q.get('status') || 'open', severity: q.get('severity') || '', content_type: q.get('content_type') || '', q: q.get('q') || '' };
       return page('Alertas', '', UI.alertasPage({ m, st, filtros }), { st });
     }

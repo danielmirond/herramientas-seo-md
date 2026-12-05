@@ -36,6 +36,10 @@ Cuando varias fuentes hablan de lo mismo (p. ej. el Barça - Celta en la pauta, 
 
 Search Console: con `GSC_SERVICE_ACCOUNT` y `GSC_SITE`, la función programada rellena sola los 16 meses que guarda Google (unos 20 s de consultas por hora; en un día o dos está completo) y después guarda cada día nuevo. Se guardan las 400 consultas con más clics de cada día, por mes, en el almacén `hoy` de Netlify Blobs (`sc:AAAA-MM`). La cuenta de servicio se crea en Google Cloud (IAM → Cuentas de servicio → Crear clave JSON) y se añade su correo como usuario con permiso **restringido** (solo lectura) en la propiedad de Search Console.
 
+### Afiliación funciona sin configurar
+
+La primera vez que se abre `/afiliacion` sin ninguna revisión hecha, arranca una al momento: lee el sitemap de noticias de MD (detectado en su robots.txt) o, si no lo hay, los RSS que enlaza la portada, y revisa por tandas las piezas de las últimas 72 h. En «Revisión» se ve qué fuentes se están usando. Para fijarlas, `AFILIACION_SITEMAPS` / `AFILIACION_RSS` (o `HOY_SITEMAPS`, que comparte con Hoy interesa). `AFILIACION_PRIMERA=0` desactiva la revisión de la primera visita.
+
 ## Discover (`/discover`)
 
 Embebe la app de Discover Analytics que tenéis en Vercel dentro de la barra de herramientas, con un botón para abrirla aparte. `/discover/ruta` abre esa ruta de la app.
@@ -102,7 +106,7 @@ Se guarda en Netlify Blobs (almacén `pauta`), una clave por mes. Si vuestra sem
 
    | Variable | Ejemplo | Obligatoria |
    |---|---|---|
-   | `AFILIACION_SITEMAPS` | `https://www.mundodeportivo.com/sitemap-news.xml` (separadas por comas) | sí |
+   | `AFILIACION_SITEMAPS` | `https://www.mundodeportivo.com/sitemap-news.xml` (separadas por comas). **Opcional**: si no hay ni sitemaps ni `AFILIACION_RSS`, se usa el sitemap de noticias que anuncia el robots.txt de MD (o, si no hay, los RSS de la portada), y la pestaña dice qué fuentes ha detectado | no |
    | `AFILIACION_RSS` | feeds RSS, separados por comas | no |
    | `AMAZON_TAG` | vuestros tags de Amazon, separados por comas | recomendable |
    | `TEAMS_WEBHOOK_URL` | webhook del canal de Teams | para los avisos |
