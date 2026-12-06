@@ -3,9 +3,13 @@ import { loadConfig } from './config.js';
 import { openDb } from './db.js';
 import { runCheck, inspectUrl, applyResult } from './checker.js';
 import * as V from './views.js';
+import { seccionAfiliacion } from './informe-md.js';
+import { applyRules, listRules, getRule, upsertRule, deleteRule, moveRule, formToRule } from './rules-store.js';
+import { generateDailyReport, sendDailyReport, maybeRunDailyReport, reportConfig, reportsToCsv, localDate, addDays } from './reports.js';
 
 const cfg = loadConfig();
 const db = openDb();
+applyRules(cfg, db);
 const PORT = Number(process.env.PORT || 3000);
 const INTERVAL_MIN = Number(process.env.CHECK_INTERVAL_MINUTES ?? 60);
 const log = { info: (...a) => console.log(new Date().toISOString(), ...a), warn: (...a) => console.warn(new Date().toISOString(), ...a) };
@@ -45,6 +49,26 @@ const server = http.createServer(async (req, res) => {
     if (p === '/health') return send(res, 200, JSON.stringify({ ok: true, running: !!running }), 'application/json');
     if (p === '/api/run' && req.method === 'POST' && process.env.RUN_TOKEN && req.headers.authorization === `Bearer ${process.env.RUN_TOKEN}`) {
       startRun('api'); return send(res, 202, JSON.stringify({ started: true }), 'application/json');
+    }
+    if (p === '/api/report' && req.method === 'POST' && process.env.RUN_TOKEN && req.headers.authorization === `Bearer ${process.env.RUN_TOKEN}`) {
+      const date = url.searchParams.get('date') || addDays(localDate(new Date(), reportConfig(cfg).timezone), -1);
+      const rep = generateDailyReport(cfg, db, date);
+      if (url.searchParams.get('send') === '1') await sendDailyReport(cfg, db, rep);
+      return send(res, 200, JSON.stringify(rep), 'application/json');
+    }
+    // Sección para el Informe diario de MD: acceso con token (INFORME_TOKEN o RUN_TOKEN) o con el usuario del panel
+    let mm;
+    if ((mm = p.match(/^\/api\/informe-diario\/(\d{4}-\d{2}-\d{2})(?:\.(html|md|txt|datos\.txt))?$/)) && req.method === 'GET') {
+      const tokens = [process.env.INFORME_TOKEN, process.env.RUN_TOKEN].filter(Boolean);
+      const okToken = tokens.some((t) => req.headers.authorization === `Bearer ${t}`);
+      if (!okToken && !authorized(req)) return send(res, 401, JSON.stringify({ error: 'No autorizado' }), 'application/json');
+      const sec = seccionAfiliacion(cfg, db, mm[1]);
+      const cors = { 'Cache-Control': 'no-store' };
+      if (mm[2] === 'html') return send(res, 200, sec.html, 'text/html; charset=utf-8', cors);
+      if (mm[2] === 'md') return send(res, 200, sec.md, 'text/markdown; charset=utf-8', cors);
+      if (mm[2] === 'txt') return send(res, 200, sec.txt, 'text/plain; charset=utf-8', cors);
+      if (mm[2] === 'datos.txt') return send(res, 200, sec.datos_txt, 'text/plain; charset=utf-8', cors);
+      return send(res, 200, JSON.stringify(sec), 'application/json', cors);
     }
     if (!authorized(req)) return send(res, 401, 'Acceso restringido', 'text/plain', { 'WWW-Authenticate': 'Basic realm="Alertas afiliacion"' });
     const user = process.env.PANEL_USER || 'panel';
@@ -92,7 +116,66 @@ const server = http.createServer(async (req, res) => {
       const out = applyResult(db, await inspectUrl(target, cfg), { sources: ['manual'] });
       return out.id ? redirect(res, `/alert/${out.id}`) : redirect(res, `/?msg=${encodeURIComponent(`URL guardada (${out.action === 'ok' ? 'cumple la norma' : out.action}).`)}`);
     }
-    if (p === '/normas') return page('Normas', '/normas', V.rulesPage({ cfg }));
+    if (p === '/informes' && req.method === 'GET') {
+      return page('Informes diarios', '/informes', V.reportsListPage({ reports: db.listReports(60), cfg, rc: reportConfig(cfg) }), url.searchParams.get('msg'));
+    }
+    if (p === '/informes/generar' && req.method === 'POST') {
+      const b = await readBody(req);
+      const date = b.get('date');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return send(res, 400, 'Fecha no válida');
+      const rep = generateDailyReport(cfg, db, date);
+      let msg = `Informe del ${date} generado.`;
+      if (b.get('send')) {
+        try { const r = await sendDailyReport(cfg, db, rep); msg += r.sent ? ' Enviado a Teams.' : ` No enviado: ${r.reason}.`; }
+        catch (e) { msg += ` Error al enviar a Teams: ${e.message}`; }
+      }
+      return redirect(res, `/informes/${date}?msg=${encodeURIComponent(msg)}`);
+    }
+    if ((m = p.match(/^\/informes\/(\d{4}-\d{2}-\d{2})$/))) {
+      const r = db.getReport(m[1]);
+      return r ? page(`Informe ${m[1]}`, '/informes', V.reportPage({ rep: r.data, sentAt: r.sent_at }), url.searchParams.get('msg')) : send(res, 404, 'Informe no generado');
+    }
+    if (p === '/informes.csv') {
+      return send(res, 200, reportsToCsv(db.listReports(400).reverse()), 'text/csv; charset=utf-8', { 'Content-Disposition': 'attachment; filename="informes-afiliacion.csv"' });
+    }
+    if (p === '/api/reports') return send(res, 200, JSON.stringify(db.listReports(400).map((r) => ({ ...r.data, sent_at: r.sent_at }))), 'application/json');
+    if ((m = p.match(/^\/api\/reports\/(\d{4}-\d{2}-\d{2})$/))) {
+      const r = db.getReport(m[1]);
+      return r ? send(res, 200, JSON.stringify(r.data), 'application/json') : send(res, 404, '{}', 'application/json');
+    }
+    if (p === '/normas' && req.method === 'GET') return page('Normas', '/normas', V.rulesPage({ cfg, rules: listRules(db) }), url.searchParams.get('msg'));
+    if (p === '/normas/nueva' && req.method === 'GET') return page('Nueva norma', '/normas', V.ruleForm({ cfg, rule: null, isNew: true }));
+    if (p === '/normas/guardar' && req.method === 'POST') {
+      const b = await readBody(req);
+      const isNew = !b.get('id');
+      const { rule, errors } = formToRule(b, cfg.affiliate.networks, listRules(db).map((r) => r.id));
+      if (b.get('action') === 'test') {
+        const testUrl = (b.get('test_url') || '').trim();
+        let test = null;
+        if (!testUrl) errors.push('Escribe una URL de ejemplo para probar.');
+        else if (!errors.length) {
+          const r = await inspectUrl(testUrl, { ...cfg, content_types: [rule] });
+          test = r.error ? { error: r.error } : { matched: !!r.type, matched_by: r.matched_by, affiliate_count: r.page.affiliate_count, issues: r.issues };
+        }
+        return page('Probar norma', '/normas', V.ruleForm({ cfg, rule, isNew, errors, test, testUrl }));
+      }
+      if (errors.length) return page('Norma', '/normas', V.ruleForm({ cfg, rule, isNew, errors }));
+      upsertRule(db, rule, user);
+      applyRules(cfg, db);
+      return redirect(res, `/normas?msg=${encodeURIComponent(`Norma «${rule.name}» guardada. Se aplicará en la próxima revisión (o pulsa «Revisar ahora»).`)}`);
+    }
+    if ((m = p.match(/^\/normas\/([a-z0-9-]+)\/mover$/)) && req.method === 'POST') {
+      moveRule(db, m[1], (await readBody(req)).get('dir')); applyRules(cfg, db);
+      return redirect(res, '/normas');
+    }
+    if ((m = p.match(/^\/normas\/([a-z0-9-]+)\/borrar$/)) && req.method === 'POST') {
+      const r = getRule(db, m[1]); deleteRule(db, m[1]); applyRules(cfg, db);
+      return redirect(res, `/normas?msg=${encodeURIComponent(`Norma «${r?.name || m[1]}» eliminada.`)}`);
+    }
+    if ((m = p.match(/^\/normas\/([a-z0-9-]+)$/)) && req.method === 'GET') {
+      const r = getRule(db, m[1]);
+      return r ? page(r.name, '/normas', V.ruleForm({ cfg, rule: r, isNew: false })) : send(res, 404, 'Norma no encontrada');
+    }
     if (p === '/runs') return page('Ejecuciones', '/runs', V.runsPage({ runs: db.listRuns(50) }));
     if (p === '/api/stats') return send(res, 200, JSON.stringify(stats), 'application/json');
     if (p === '/api/alerts') {
@@ -117,5 +200,12 @@ server.listen(PORT, () => {
   if (INTERVAL_MIN > 0) {
     setTimeout(() => startRun('arranque'), 5000);
     setInterval(() => startRun('programada'), INTERVAL_MIN * 60e3);
+  }
+  const rc = reportConfig(cfg);
+  if (rc.enabled) {
+    log.info(`Informe diario a las ${rc.hour}:00 (${rc.timezone})${rc.teams && cfg.teams.enabled ? ' -> Teams' : ''}`);
+    const tick = () => { if (!running) maybeRunDailyReport(cfg, db, log).catch((e) => log.warn('[informe]', e.message)); };
+    setTimeout(tick, 15000);
+    setInterval(tick, 60e3);
   }
 });

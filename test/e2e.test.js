@@ -7,6 +7,8 @@ import path from 'node:path';
 import { loadConfig } from '../src/config.js';
 import { openDb } from '../src/db.js';
 import { runCheck } from '../src/checker.js';
+import { seccionAfiliacion } from '../src/informe-md.js';
+import { generateDailyReport, sendDailyReport, localDate, reportsToCsv } from '../src/reports.js';
 
 const art = (title, body) => `<html><head><title>${title}</title></head><body><article><h1>${title}</h1>${body}</article></body></html>`;
 const pages = {
@@ -40,8 +42,9 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'text/html' }); res.end(html);
 });
 
-test('flujo completo: fuentes -> alertas -> Teams -> resolución', async () => {
+test('flujo completo: fuentes -> alertas -> Teams -> resolución', async (t) => {
   await new Promise((ok) => server.listen(0, ok));
+  t.after(() => server.close());
   const base = `http://localhost:${server.address().port}`;
   const yaml = fs.readFileSync(new URL('../config/rules.example.yaml', import.meta.url), 'utf8')
     .replaceAll('https://www.example.com/sitemap_news.xml', `${base}/sitemap_news.xml`)
@@ -76,5 +79,32 @@ test('flujo completo: fuentes -> alertas -> Teams -> resolución', async () => {
   assert.equal(r3.resolved, 1);
   assert.equal(teams.length, 2);
   assert.match(teams[1].title, /corregida/);
-  server.close();
+
+  // Informe diario del día de hoy
+  const today = localDate(new Date(), 'Europe/Madrid');
+  const rep = generateDailyReport(cfg, db, today);
+  assert.equal(rep.activity.new_urls, 4);
+  assert.equal(rep.activity.new_urls_with_rule, 3, 'la noticia de política no tiene norma');
+  assert.equal(rep.activity.ok_first_check, 1, 'solo el análisis cumplía al publicarse');
+  assert.equal(rep.activity.compliance_first_check_pct, 33.3);
+  assert.equal(rep.activity.ok_now, 2, 'la guía ya está corregida');
+  assert.equal(rep.activity.alerts_opened, 2);
+  assert.equal(rep.activity.alerts_resolved, 1);
+  assert.equal(rep.backlog.open, 1);
+  assert.equal(rep.top_open[0].url, `${base}/ofertas/chollo-tv`);
+  assert.equal(rep.by_content_type.find((t) => t.id === 'guia-compra').new_urls, 1);
+  const sent = await sendDailyReport(cfg, db, rep);
+  assert.ok(sent.sent);
+  assert.match(teams[2].title, /Informe diario/);
+  assert.ok(db.getReport(today).sent_at);
+  assert.match(reportsToCsv(db.listReports()), /"compliance_first_check_pct";"total";33,3/);
+
+  // Sección para el Informe diario de MD
+  const sec = seccionAfiliacion(cfg, db, today);
+  assert.equal(sec.datos.piezas_con_norma, 3);
+  assert.match(sec.html, /<section id="afiliacion">/);
+  assert.match(sec.html, /class="grid kpis"/);
+  assert.match(sec.md, /^\*\*Afiliación \(ayer\)\*\*/);
+  assert.match(sec.txt, /^AFILIACIÓN/);
+  assert.match(sec.datos_txt, /Cumplen afiliación al publicarse: 33%/);
 });

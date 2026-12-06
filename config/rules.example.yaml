@@ -133,6 +133,25 @@ affiliate:
 #    (existe un elemento), meta (nombre/propiedad de meta -> regex del valor).
 # ---------------------------------------------------------------------------
 content_types:
+  # Directos de F1 y MotoGP: /motor/f1|motogp/ con «directo» en el slug y una palabra de sesión
+  - id: directo-f1-motogp
+    name: "Directo de F1 / MotoGP"
+    detect:
+      url_patterns: ['/motor/(?:f1|motogp)/\d{8}/\d+/(?=(?:[^/]*-)?(?:en-)?directo[-.])(?=[^/]*(?:f1|formula-1|motogp|moto2|moto3|gp|gran-premio|libres|clasificacion|carrera|sprint|practica|test))']
+    rules:
+      min_affiliate_links: 1
+      severity: alta
+      recheck_hours: 1
+      message: "Directo de F1/MotoGP: enlace de afiliación a la plataforma que lo emite, con rel=sponsored."
+  - id: horarios
+    name: "Horarios / Dónde ver"
+    detect:
+      url_patterns: ["/horarios/"]
+      title_keywords: ["dónde ver", "dónde verlo", "a qué hora empieza", "horario y canal", "horario, canal", "por TV"]
+    rules:
+      min_affiliate_links: 1
+      severity: alta
+      recheck_hours: 6
   - id: guia-compra
     name: "Guía de compra / Comparativa"
     detect:
@@ -191,3 +210,19 @@ teams:
   notify_resolved: true            # avisar también cuando una URL se corrige
   max_items_per_message: 15        # resumen por ejecución (se trocea si hay más)
   mention_text: ""                 # texto opcional al principio (p. ej. "Equipo Commerce:")
+
+# ---------------------------------------------------------------------------
+# 6. INFORME DIARIO
+#    Cada día a la hora indicada se genera el informe del día anterior, se guarda
+#    en el panel (/informes) y se envía a Teams. Exportable en CSV/JSON para
+#    Looker Studio, Power BI o el informe diario de audiencias.
+# ---------------------------------------------------------------------------
+reports:
+  daily:
+    enabled: true
+    hour: 9                          # hora local de envío
+    timezone: "Europe/Madrid"
+    teams: true
+    webhook_url: "${TEAMS_REPORT_WEBHOOK_URL}"   # opcional: otro canal; vacío = el de alertas
+    top_n: 10                        # pendientes prioritarias que se listan
+    stale_hours: 72                  # a partir de cuántas horas una alerta se considera "atascada"

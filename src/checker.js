@@ -24,6 +24,10 @@ export function applyResult(db, r, meta = {}) {
     status_code: r.status_code, error: r.error,
     affiliate_count: r.page?.affiliate_count ?? 0, by_network: r.page?.by_network, links: r.page?.affiliate_links,
   });
+  db.logCheck({
+    url: r.url, content_type: r.type?.id, section: r.page?.section, affiliate_count: r.page?.affiliate_count,
+    issue_codes: r.issues.map((i) => i.code).join(','), severity: r.issues.length ? maxSeverity(r.issues.map((i) => i.severity)) : null, error: r.error,
+  });
   if (r.error) return { action: 'error' }; // un fallo de descarga no abre ni cierra alertas
 
   const open = db.openAlertFor(r.url);

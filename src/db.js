@@ -28,6 +28,18 @@ export function openDb(file = process.env.DB_FILE || path.join(ROOT, 'data/alert
     );
     CREATE INDEX IF NOT EXISTS alerts_url ON alerts(url);
     CREATE INDEX IF NOT EXISTS alerts_status ON alerts(status);
+    CREATE TABLE IF NOT EXISTS checks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      url TEXT NOT NULL, at TEXT NOT NULL,
+      content_type TEXT, section TEXT, affiliate_count INTEGER,
+      issue_codes TEXT, severity TEXT, error TEXT
+    );
+    CREATE INDEX IF NOT EXISTS checks_url ON checks(url);
+    CREATE INDEX IF NOT EXISTS checks_at ON checks(at);
+    CREATE TABLE IF NOT EXISTS daily_reports (
+      date TEXT PRIMARY KEY,           -- YYYY-MM-DD (zona horaria del informe)
+      generated_at TEXT, sent_at TEXT, data TEXT
+    );
     CREATE TABLE IF NOT EXISTS runs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       started_at TEXT, finished_at TEXT, trigger TEXT,
@@ -61,6 +73,21 @@ function wrap(db) {
         links: JSON.stringify(row.links ?? []), first_seen: prev?.first_seen ?? now(), last_checked: now(),
       });
     },
+    logCheck(c) {
+      q('INSERT INTO checks (url, at, content_type, section, affiliate_count, issue_codes, severity, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(c.url, now(), c.content_type ?? null, c.section ?? null, c.affiliate_count ?? 0, c.issue_codes ?? '', c.severity ?? null, c.error ?? null);
+    },
+    saveReport(date, data) {
+      q(`INSERT INTO daily_reports (date, generated_at, data) VALUES (?, ?, ?)
+         ON CONFLICT(date) DO UPDATE SET generated_at=excluded.generated_at, data=excluded.data`).run(date, now(), JSON.stringify(data));
+    },
+    markReportSent: (date) => q('UPDATE daily_reports SET sent_at=? WHERE date=?').run(now(), date),
+    getReport(date) {
+      const r = q('SELECT * FROM daily_reports WHERE date=?').get(date);
+      return r ? { ...r, data: JSON.parse(r.data) } : null;
+    },
+    listReports: (limit = 60) => q('SELECT date, generated_at, sent_at, data FROM daily_reports ORDER BY date DESC LIMIT ?').all(limit)
+      .map((r) => ({ ...r, data: JSON.parse(r.data) })),
     openAlertFor: (url) => q("SELECT * FROM alerts WHERE url = ? AND status = 'open' ORDER BY id DESC LIMIT 1").get(url),
     ignoredAlertFor: (url) => q("SELECT * FROM alerts WHERE url = ? AND status = 'ignored' ORDER BY id DESC LIMIT 1").get(url),
     createAlert(a) {

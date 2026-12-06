@@ -151,6 +151,10 @@ export function evaluate(page, type, cfg) {
   if (wrong.length) {
     issues.push({ code: 'tag_incorrecto', severity: r.wrong_tag_severity || 'alta', message: `${wrong.length} enlace(s) con parámetro de afiliado incorrecto (${[...new Set(wrong.map((l) => l.wrong_param))].join(', ')})` });
   }
+  // Indicación personalizada para Redacción (campo "Mensaje" de la regla)
+  if (r.message && issues.some((i) => ['sin_afiliacion', 'pocos_enlaces', 'red_no_permitida', 'falta_red'].includes(i.code))) {
+    issues.push({ code: 'indicacion', severity: 'baja', message: `Indicación: ${r.message}` });
+  }
   const noRel = page.affiliate_links.filter((l) => l.missing_rel.length);
   if (noRel.length) {
     issues.push({ code: 'rel_faltante', severity: 'baja', message: `${noRel.length} enlace(s) de afiliación sin rel="${cfg.affiliate.require_rel.join(' ')}"` });
