@@ -1,0 +1,18 @@
+# Sitio independiente en Netlify con las herramientas SEO (Afiliación, Planificación, Hoy interesa, Discover).
+# Para integrarlas en el Informe diario usa en su lugar `npm run build:netlify` (ver netlify-pestana/README.md).
+[build]
+  command = "echo 'sin build: funciones en netlify/functions'"
+  publish = "public"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  included_files = ["src/planificacion/historico.json"]
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"

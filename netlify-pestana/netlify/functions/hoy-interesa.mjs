@@ -2,4 +2,4 @@
 import { handle } from '../../herramientas-seo/hoy/handler.js';
 
 export default handle;
-export const config = { path: ['/hoy-interesa', '/hoy-interesa/*', '/api/hoy-interesa'] };
+export const config = { path: ['/hoy-interesa', '/hoy-interesa/*', '/api/hoy-interesa', '/api/hoy-interesa/*'] };

@@ -133,6 +133,14 @@ Se guarda en Netlify Blobs (almacén `pauta`), una clave por mes. Si vuestra sem
 
 6. **Despliega**. La función programada solo se ejecuta en el despliegue publicado. La primera revisión arranca en los primeros 5 minutos, o al pulsar «Revisar ahora».
 
+## Sitio independiente en Netlify
+
+El repo también se despliega solo, sin el Informe diario: `netlify.toml` y `netlify/functions/` en la raíz.
+
+1. Netlify → **Add new site → Import an existing project → GitHub** → `herramientas-seo-md`, rama `main` (o la del PR para probar). No hace falta comando de build.
+2. **Site configuration → Environment variables**: `HERRAMIENTAS_USER` y `HERRAMIENTAS_PASS` (usuario y contraseña para entrar: el sitio contiene la pauta real) y las de la tabla de arriba que se quieran usar (`AMAZON_TAG`, `TEAMS_WEBHOOK_URL`, `GSC_SERVICE_ACCOUNT`, `GSC_SITE`, `X_BEARER_TOKEN`, `MARFEEL_*`, `DISCOVER_URL`…).
+3. Deploy. `/` lleva a Hoy interesa; las pestañas están en `/afiliacion`, `/pauta`, `/hoy-interesa` y `/discover`. Los datos se guardan en Netlify Blobs del propio sitio y las funciones programadas (revisión de afiliación cada 5 min, foto horaria de Hoy interesa) arrancan solas.
+
 ## Cómo funciona en Netlify
 
 - **Almacenamiento**: Netlify Blobs (almacén `afiliacion`), en tres claves: `estado` (URLs, alertas, informes), `normas` y `decisiones`. No hace falta base de datos.
