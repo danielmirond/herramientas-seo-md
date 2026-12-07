@@ -1,5 +1,5 @@
 import { loadConfig } from './config.js';
-import { openDb } from './db.js';
+import { openStore } from './store.js';
 import { runCheck, inspectUrl } from './checker.js';
 import { sendTestMessage } from './notifier/teams.js';
 
@@ -8,8 +8,9 @@ const cfg = loadConfig();
 const log = { info: (...a) => console.log(...a), warn: (...a) => console.warn(...a) };
 
 if (cmd === 'check') {
-  const db = openDb();
+  const db = await openStore();
   const s = await runCheck(cfg, db, { trigger: 'cli', log });
+  await db.save();
   if (s.errors.length) console.warn(`Errores:\n- ${s.errors.slice(0, 20).join('\n- ')}`);
 } else if (cmd === 'url' && arg) {
   const r = await inspectUrl(arg, cfg);

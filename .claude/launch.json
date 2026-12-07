@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "alertas-afiliacion",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["start", "-w", "herramientas/afiliacion"],
+      "port": 3000
+    },
+    {
+      "name": "netlify-dev",
+      "runtimeExecutable": "netlify",
+      "runtimeArgs": ["dev", "--port", "8899", "--offline"],
+      "port": 8899
+    }
+  ]
+}

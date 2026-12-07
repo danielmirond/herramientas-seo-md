@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { loadConfig } from '../src/config.js';
-import { openDb } from '../src/db.js';
+import { openStore, memoryAdapter } from '../src/store.js';
 import { runCheck } from '../src/checker.js';
 
 const art = (title, body) => `<html><head><title>${title}</title></head><body><article><h1>${title}</h1>${body}</article></body></html>`;
@@ -52,7 +52,7 @@ test('flujo completo: fuentes -> alertas -> Teams -> resolución', async () => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'afil-')), 'rules.yaml');
   fs.writeFileSync(file, yaml);
   const cfg = loadConfig(file);
-  const db = openDb(':memory:');
+  const db = await openStore(memoryAdapter());
   const quiet = { info() {}, warn() {} };
 
   const r1 = await runCheck(cfg, db, { trigger: 'test', log: quiet });
@@ -71,7 +71,7 @@ test('flujo completo: fuentes -> alertas -> Teams -> resolución', async () => {
 
   // La redacción corrige la guía; forzamos revisión de alertas abiertas
   fixed = true;
-  db.raw.exec("UPDATE urls SET last_checked = '2000-01-01T00:00:00Z'");
+  db.touchAllUrls('2000-01-01T00:00:00Z');
   const r3 = await runCheck(cfg, db, { trigger: 'test', log: quiet });
   assert.equal(r3.resolved, 1);
   assert.equal(teams.length, 2);

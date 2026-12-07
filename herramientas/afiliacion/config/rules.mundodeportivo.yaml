@@ -1,0 +1,193 @@
+# ============================================================================
+#  NORMAS DE AFILIACIÓN — MUNDO DEPORTIVO
+#  Activo vía RULES_FILE=config/rules.mundodeportivo.yaml en .env
+#  Basado en la inspección del HTML real de MD (6-dic-2026):
+#   - Cuerpo del artículo: div.c-detail__body
+#   - /horarios: botón <a class="c-button__action" href="https://redirect.prd.themonetise.es/short/…">
+#     (Movistar Plus+ 9,99 €/mes o DAZN). Las emisiones en abierto (RTVE, Esport3,
+#     EHF TV, RFEF…) no lo llevan legítimamente -> severidad media + "ignorar" con motivo.
+#   - /elrecomendador: módulos de producto en <iframe src="https://priceboxes.themonetise.com/…">
+#     (el analizador cuenta iframes de redes conocidas) y botones redirect.prd.themonetise.es/convert
+#  Las variables ${ASI} se leen del entorno (.env).
+# ============================================================================
+
+site:
+  name: "Mundo Deportivo"
+  base_url: "https://www.mundodeportivo.com"
+  panel_url: "${PANEL_PUBLIC_URL}"
+  user_agent: "Mozilla/5.0 (compatible; MD-AffiliateMonitor/1.0; +SEO MD)"
+
+# ---------------------------------------------------------------------------
+# 1. FUENTES DE URLs
+#    MD no sirve sitemap.xml ni sitemap-news.xml (410). El news sitemap vigente
+#    está en robots.txt: sitemap-news-v7.xml (~600 URLs, 48 h, lastmod + news:publication_date).
+#    Solo se descargan las secciones con norma, para no rastrear 300+ noticias de fútbol por ejecución.
+# ---------------------------------------------------------------------------
+sources:
+  sitemaps:
+    - url: "https://www.mundodeportivo.com/sitemap-news-v7.xml"
+      max_age_hours: 48
+      include: ["/elrecomendador/", "/horarios/"]
+      exclude: ["/videos/", "/fotos/"]
+    # Mensuales (gz) para repasos retroactivos; descomentar puntualmente:
+    # - url: "https://www.mundodeportivo.com/sitemap-noticias-202612.xml.gz"
+    #   max_age_hours: 720
+    #   include: ["/elrecomendador/", "/horarios/"]
+
+  rss: []
+
+  # Marfeel (site MD = 846): para priorizar por páginas vistas. Pendiente de endpoint.
+  marfeel:
+    enabled: false
+    endpoint: "${MARFEEL_ENDPOINT}"
+    method: "GET"
+    headers:
+      Authorization: "Bearer ${MARFEEL_TOKEN}"
+    items_path: "data"
+    url_field: "url"
+    pageviews_field: "pageViews"
+    min_pageviews: 500
+    max_items: 200
+
+# ---------------------------------------------------------------------------
+# 2. RASTREO
+# ---------------------------------------------------------------------------
+crawl:
+  concurrency: 3
+  timeout_ms: 20000
+  max_urls_per_run: 300
+  recheck_after_hours: 24
+  recheck_open_alerts_hours: 3
+  content_selectors:
+    - ".c-detail__body"
+    - "[itemprop=articleBody]"
+    - "article"
+    - "main"
+  # Dentro de c-detail__body MD mete sidebar, comentarios, Outbrain, "te puede interesar",
+  # listados laterales y publicidad: nada de eso cuenta.
+  ignore_selectors:
+    - ".c-detail__sidebar"
+    - ".listing-article-sidebar"
+    - ".c-detail__comments"
+    - ".md-comments"
+    - ".c-detail__outbrain"
+    - ".c-detail__article__interesting"
+    - ".c-article--aside"
+    - ".c-ads"
+    - ".ads-box"
+    - ".module-box-ad"
+    - ".o-modal"
+    - ".c-footer"
+    - ".infinite-scroll-load-new"
+    - "nav"
+    - "footer"
+    - "aside"
+
+# ---------------------------------------------------------------------------
+# 3. REDES DE AFILIACIÓN
+# ---------------------------------------------------------------------------
+affiliate:
+  networks:
+    # Monetise (plataforma de afiliación de Godó): botones redirect.prd.themonetise.es
+    # y priceboxes (iframes) priceboxes.themonetise.com
+    - id: monetise
+      name: "Monetise (Godó)"
+      match:
+        - { host: "themonetise.es" }
+        - { host: "themonetise.com" }
+    - id: amazon
+      name: "Amazon Afiliados"
+      match:
+        - { host: "amazon.es", param: "tag" }
+        - { host: "amazon.com", param: "tag" }
+        - { host: "amzn.to" }
+        - { host: "amzn.eu" }
+      # Cuando se confirme el tag de MD, descomentar para detectar tags ajenos:
+      # expected:
+      #   tag: ["mundodeportivo-21"]
+    - id: awin
+      name: "Awin"
+      match:
+        - { host: "awin1.com" }
+        - { host: "zenaps.com" }
+    - id: tradedoubler
+      name: "Tradedoubler"
+      match:
+        - { host: "tradedoubler.com" }
+    - id: aliexpress
+      name: "AliExpress Portals"
+      match:
+        - { host: "s.click.aliexpress.com" }
+    - id: elcorteingles
+      name: "El Corte Inglés (vía red)"
+      match:
+        - { host: "elcorteingles.es", param: "utm_source" }
+
+  # El botón Monetise de /horarios lleva rel="nofollow noreferrer" SIN "sponsored":
+  # con ["sponsored"] todas las piezas de horarios abrirían una alerta baja.
+  # Déjalo vacío hasta que Xalok lo añada; entonces pon ["sponsored"].
+  require_rel: []
+
+# ---------------------------------------------------------------------------
+# 4. TIPOS DE CONTENIDO (en orden: gana el primero que coincide)
+# ---------------------------------------------------------------------------
+content_types:
+  - id: recomendador-ofertas
+    name: "El Recomendador · Ofertas"
+    detect:
+      mode: any
+      url_patterns: ["/elrecomendador/ofertas/"]
+    rules:
+      min_affiliate_links: 3          # listados tipo "las 5 mejores ofertas del día"
+      networks_any: ["monetise", "amazon", "awin"]
+      severity: alta
+
+  - id: recomendador
+    name: "El Recomendador (deportes, moda, hogar, tecnología…)"
+    detect:
+      mode: any
+      url_patterns: ["/elrecomendador/"]
+    rules:
+      min_affiliate_links: 1
+      networks_any: ["monetise", "amazon", "awin", "tradedoubler", "aliexpress", "elcorteingles"]
+      severity: alta
+
+  - id: horarios
+    name: "Horarios y dónde ver (Movistar Plus+ / DAZN)"
+    detect:
+      mode: any
+      url_patterns: ["/horarios/"]
+      sections: ["Horarios", "Horarios Fútbol", "Horarios Baloncesto", "Horarios Tenis", "Horarios Motor"]
+    rules:
+      min_affiliate_links: 1
+      networks_any: ["monetise"]
+      # Media y no alta: ~1 de cada 4 piezas es emisión en abierto sin programa de afiliación.
+      # Esas se marcan "ignorar" con el motivo (RTVE, Esport3, EHF TV, RFEF…).
+      severity: media
+
+  - id: campana-compras
+    name: "Campaña de compras fuera de El Recomendador"
+    detect:
+      mode: any
+      url_patterns: ["black-friday", "cyber-monday", "prime-day", "/mejores-[a-z]+-para-", "guia-de-compra", "guia-de-regalos"]
+      selectors: ['iframe[src*="priceboxes.themonetise"]']
+    rules:
+      min_affiliate_links: 2
+      networks_any: ["monetise", "amazon", "awin"]
+      severity: media
+
+# URLs que nunca se revisan
+exclude:
+  url_patterns: ["/videos/", "/fotos/", "/temas/", "/autor/", "-directo-", "/directo/", "\\?", "/amp/", "\\.amp\\.html$"]
+
+# ---------------------------------------------------------------------------
+# 5. AVISOS A MICROSOFT TEAMS
+# ---------------------------------------------------------------------------
+teams:
+  enabled: false                     # pon true cuando TEAMS_WEBHOOK_URL esté en .env
+  webhook_url: "${TEAMS_WEBHOOK_URL}"
+  format: "messagecard"              # adaptivecard si el canal usa Workflows
+  min_severity: "media"
+  notify_resolved: true
+  max_items_per_message: 15
+  mention_text: "Equipo SEO/Commerce MD:"

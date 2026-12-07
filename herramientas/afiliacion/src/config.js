@@ -71,7 +71,11 @@ export function validate(cfg) {
 
 export function loadConfig(file) {
   loadDotEnv();
-  const candidates = [file, process.env.RULES_FILE, path.join(ROOT, 'config/rules.yaml'), path.join(ROOT, 'config/rules.example.yaml')].filter(Boolean);
+  const rel = (f) => (f ? [path.resolve(ROOT, f), path.resolve(process.cwd(), f)] : []);
+  const candidates = [
+    ...rel(file), ...rel(process.env.RULES_FILE),
+    ...rel('config/rules.yaml'), ...rel('config/rules.example.yaml'),
+  ];
   const found = candidates.find((f) => fs.existsSync(f));
   if (!found) throw new Error('No se encuentra config/rules.yaml');
   const raw = YAML.parse(fs.readFileSync(found, 'utf8')) ?? {};

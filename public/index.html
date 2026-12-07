@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Herramientas SEO · Mundo Deportivo</title>
+<style>
+  :root { --bg: #f6f7f9; --card: #fff; --ink: #1f2937; --muted: #6b7280; --line: #e5e7eb; --brand: #1d4ed8; --ok: #15803d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); }
+  header { background: #111827; color: #cfd6e0; padding: 14px 24px; display: flex; align-items: center; gap: 14px; }
+  header strong { color: #fff; font-size: 16px; }
+  header span { color: #9ca3af; font-size: 13px; }
+  main { max-width: 960px; margin: 0 auto; padding: 28px 24px 48px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .lead { color: var(--muted); margin: 0 0 24px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .card h2 { font-size: 17px; margin: 0; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; flex: 1; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: var(--ok); width: fit-content; }
+  .tag.soon { background: #f3f4f6; color: var(--muted); }
+  .card a.btn { display: inline-block; margin-top: 6px; padding: 8px 14px; border-radius: 8px; background: var(--brand); color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; width: fit-content; }
+  .card a.btn:hover { background: #1e40af; }
+  .meta { font-size: 12px; color: var(--muted); }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 24px 24px; }
+  code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+<header><strong>Herramientas SEO</strong><span>Mundo Deportivo · uso interno</span></header>
+<main>
+  <h1>Herramientas</h1>
+  <p class="lead">Utilidades del equipo SEO. Cada herramienta tiene su acceso; pide usuario y contraseña al equipo SEO.</p>
+  <div class="grid">
+    <article class="card">
+      <span class="tag">Activa</span>
+      <h2>Alertas de afiliación</h2>
+      <p>Detecta URLs publicadas que incumplen las normas de enlaces de afiliación según su tipo de contenido (El Recomendador, horarios y dónde ver, campañas). Panel con alertas, revisión de una URL al momento, normas vigentes y exportación a CSV. Revisión automática cada hora.</p>
+      <div class="meta">Fuente: sitemap de noticias · Redes: Monetise, Amazon, Awin · Avisos en Teams (pendiente de webhook)</div>
+      <a class="btn" href="/afiliacion/">Abrir panel</a>
+    </article>
+  </div>
+</main>
+<footer>Repositorio <code>herramientas-seo-md</code> · cada herramienta vive en <code>herramientas/&lt;nombre&gt;</code></footer>
+</body>
+</html>

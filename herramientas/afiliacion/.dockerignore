@@ -1,0 +1,16 @@
+node_modules
+data
+.env
+.env.*
+.git
+.claude
+.dockerignore
+config/rules.yaml
+informes
+test
+*.log
+.DS_Store
+.netlify
+netlify
+netlify.toml
+fly.toml

@@ -1,4 +1,9 @@
 node_modules/
-data/
+**/data/
 .env
-config/rules.yaml
+.env.*
+!.env.example
+**/config/rules.yaml
+.netlify
+deno.lock
+.DS_Store

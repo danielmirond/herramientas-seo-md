@@ -1,0 +1,32 @@
+# Hub de herramientas SEO de Mundo Deportivo en Netlify.
+#   /                      portada estática (public/index.html) con la lista de herramientas
+#   /afiliacion/*          monitor de afiliación: función «panel» (auth básica PANEL_USER/PANEL_PASS)
+#   cron (programada, cada hora a y 20) → revisar-background (rastreo y Blobs)
+# Variables en Netlify: PANEL_USER, PANEL_PASS, RUN_TOKEN, RULES_FILE, TEAMS_WEBHOOK_URL, PANEL_PUBLIC_URL.
+[build]
+  publish = "public"
+  command = "echo 'sin build'"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  included_files = ["herramientas/afiliacion/config/*.yaml"]
+  external_node_modules = ["cheerio"]
+
+[dev]
+  framework = "#static"
+  publish = "public"
+  port = 8899
+  autoLaunch = false
+
+# --- Alertas de afiliación ---
+# Sin 301 entre /afiliacion y /afiliacion/: Netlify normaliza la barra final y se formaría un bucle.
+[[redirects]]
+  from = "/afiliacion"
+  to = "/.netlify/functions/panel"
+  status = 200
+
+[[redirects]]
+  from = "/afiliacion/*"
+  to = "/.netlify/functions/panel"
+  status = 200

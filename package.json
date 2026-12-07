@@ -1,19 +1,14 @@
 {
-  "name": "alertas-afiliacion",
+  "name": "herramientas-seo-md",
   "version": "1.0.0",
-  "description": "Monitor de URLs sin enlaces de afiliación según normas por tipo de contenido, con panel de alertas y avisos a Microsoft Teams.",
+  "description": "Hub de herramientas SEO de Mundo Deportivo. Cada herramienta vive en herramientas/<nombre>; el site de Netlify sirve la portada y monta cada una en su ruta.",
   "type": "module",
   "private": true,
-  "engines": { "node": ">=22.5" },
+  "engines": { "node": ">=20" },
+  "workspaces": ["herramientas/*"],
   "scripts": {
-    "start": "node --no-warnings src/server.js",
-    "check": "node --no-warnings src/cli.js check",
-    "check:url": "node --no-warnings src/cli.js url",
-    "test:teams": "node --no-warnings src/cli.js test-teams",
-    "test": "node --no-warnings --test test/*.test.js"
-  },
-  "dependencies": {
-    "cheerio": "^1.0.0",
-    "yaml": "^2.6.0"
+    "test": "npm test --workspaces --if-present",
+    "dev": "netlify dev --port 8899 --offline",
+    "deploy": "netlify deploy --prod"
   }
 }

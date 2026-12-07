@@ -61,9 +61,12 @@ export function analyzeHtml(html, pageUrl, cfg) {
 
   const requireRel = (cfg.affiliate.require_rel || []).map((r) => r.toLowerCase());
   const links = [];
-  root.find('a[href]').each((_, el) => {
-    const raw = ($(el).attr('href') || '').trim();
-    if (!raw || /^(#|mailto:|tel:|javascript:)/i.test(raw)) return;
+  // Enlaces <a href> y también módulos de producto embebidos como <iframe src>
+  // (p. ej. priceboxes de Monetise): cuentan como afiliación de su red, sin rel.
+  root.find('a[href], iframe[src], iframe[data-src]').each((_, el) => {
+    const isFrame = el.tagName?.toLowerCase() === 'iframe';
+    const raw = ($(el).attr(isFrame ? 'src' : 'href') || $(el).attr('data-src') || '').trim();
+    if (!raw || /^(#|mailto:|tel:|javascript:|about:)/i.test(raw)) return;
     let abs;
     try { abs = new URL(raw, base); } catch { return; }
     const hit = matchNetwork(abs, cfg.affiliate.networks);
@@ -71,10 +74,11 @@ export function analyzeHtml(html, pageUrl, cfg) {
     const rel = ($(el).attr('rel') || '').toLowerCase().split(/\s+/).filter(Boolean);
     const link = {
       href: abs.toString(),
-      text: $(el).text().replace(/\s+/g, ' ').trim().slice(0, 120),
+      text: isFrame ? `[iframe ${$(el).attr('title') || hit.network.name || hit.network.id}]` : $(el).text().replace(/\s+/g, ' ').trim().slice(0, 120),
       network: hit.network.id,
+      kind: isFrame ? 'iframe' : 'link',
       rel,
-      missing_rel: requireRel.filter((r) => !rel.includes(r)),
+      missing_rel: isFrame ? [] : requireRel.filter((r) => !rel.includes(r)),
       wrong_param: null,
     };
     for (const [param, allowed] of Object.entries(hit.network.expected || {})) {

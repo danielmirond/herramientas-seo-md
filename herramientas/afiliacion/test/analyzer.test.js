@@ -51,3 +51,20 @@ test('cumple la norma', () => {
   const p = page('https://www.example.com/hogar/mejores-aspiradoras', links);
   assert.deepEqual(evaluate(p, classify(p, cfg.content_types).type, cfg), []);
 });
+
+test('los iframes de módulos de producto cuentan como afiliación (sin exigir rel)', () => {
+  const cfgFrames = { ...cfg, affiliate: { ...cfg.affiliate, networks: [...cfg.affiliate.networks, { id: 'monetise', name: 'Monetise', match: [{ host: 'themonetise.com' }, { host: 'themonetise.es' }] }] } };
+  const html = `<html><body><article>
+    <iframe class="iframe-resize" src="https://priceboxes.themonetise.com/abc/1.html"></iframe>
+    <iframe src="https://priceboxes.themonetise.com/abc/2.html"></iframe>
+    <iframe src="https://www.youtube.com/embed/x"></iframe>
+    <a class="c-button__action" href="https://redirect.prd.themonetise.es/short/x" rel="nofollow noreferrer">Activa tu cuenta</a>
+  </article></body></html>`;
+  const p = analyzeHtml(html, 'https://www.example.com/elrecomendador/ofertas/x.html', cfgFrames);
+  assert.equal(p.affiliate_count, 3);
+  assert.equal(p.by_network.monetise, 3);
+  const frames = p.affiliate_links.filter((l) => l.kind === 'iframe');
+  assert.equal(frames.length, 2);
+  assert.deepEqual(frames[0].missing_rel, [], 'un iframe no lleva rel');
+  assert.deepEqual(p.affiliate_links.find((l) => l.kind === 'link').missing_rel, ['sponsored']);
+});
