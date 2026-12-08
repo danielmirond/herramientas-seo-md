@@ -1,33 +1,40 @@
 # Herramientas SEO · Mundo Deportivo
 
-Hub de utilidades del equipo SEO de MD. Un solo site en Netlify (https://alertas-afiliacion-md.netlify.app) sirve la portada con la lista de herramientas y monta cada una en su ruta.
+Hub de utilidades del equipo SEO de MD. Un solo site en Netlify (https://alertas-afiliacion-md.netlify.app) sirve la portada con la lista de herramientas y monta cada una en su ruta. Todas piden el mismo usuario y contraseña (`PANEL_USER` / `PANEL_PASS`, auth básica con el mismo «realm», así el navegador los reutiliza al pasar de una a otra).
 
 | Herramienta | Ruta | Carpeta | Estado |
 |---|---|---|---|
 | [Alertas de afiliación](herramientas/afiliacion/README.md) | `/afiliacion/` | `herramientas/afiliacion` | activa |
+| [Informe diario de audiencia](herramientas/informe-diario/README.md) | `/informe-diario/` | `herramientas/informe-diario` | activa |
 
 ## Estructura
 
 ```
 public/                 portada del hub (estática)
-netlify/functions/      funciones de Netlify de todas las herramientas
+netlify/functions/      funciones de Netlify de todas las herramientas (panel, cron, revisar-background → afiliación;
+                        informe-panel, informe-cron, informe-capturar-background → informe diario)
 netlify.toml            redirects: una ruta por herramienta
-herramientas/<nombre>/  cada herramienta es un paquete npm (workspace) con su README, tests y config
+netlify-claves.sh       copia a Netlify las claves (Marfeel; con --acceso, usuario y contraseña del hub) sin imprimirlas
+herramientas/<nombre>/  cada herramienta, con su README, tests, config y scripts de línea de comandos
 ```
 
-Las dependencias se instalan desde la raíz (`npm install`, workspaces). `npm test` pasa los tests de todas las herramientas. `npm run dev` levanta el hub completo en http://localhost:8899 con `netlify dev` (funciones y Blobs emulados).
+Las dependencias de todas las herramientas se declaran en el `package.json` de la raíz y se instalan con `npm install` desde ahí (sin workspaces: con varios paquetes el CLI de Netlify pide elegir uno y pierde la raíz). `npm test` pasa los tests de todas las herramientas. `npm run dev` levanta el hub completo en http://localhost:8899 con `netlify dev` (funciones y Blobs emulados).
 
 ## Añadir una herramienta
 
-1. Crea `herramientas/<nombre>/` con su `package.json` (se instala como workspace) y su `README.md`.
+1. Crea `herramientas/<nombre>/` con su `README.md` (y su `package.json` solo como documentación y scripts; las dependencias van al `package.json` de la raíz).
 2. Si tiene parte servidor, añade sus funciones en `netlify/functions/` (prefijo del nombre de la herramienta si hay varias) importando desde `../../herramientas/<nombre>/src/…`. Si lee ficheros en tiempo de ejecución, decláralos en `included_files`.
 3. Añade en `netlify.toml` el redirect de `/<nombre>/*` a su función y, si el panel genera enlaces, móntalo con su ruta base (ver `setBase` en afiliación).
 4. Añade la tarjeta en `public/index.html`.
-5. Variables de entorno: `netlify env:set NOMBRE valor` (secretos con `--secret --context production`), y `netlify deploy --prod`.
+5. Acceso: reutiliza `PANEL_USER` / `PANEL_PASS` y el realm `Herramientas SEO MD` (ver `lib/acceso.mjs` del informe o `authorized` en afiliación); no inventes otras claves.
+6. Variables de entorno: `netlify env:set NOMBRE valor` (secretos con `--secret --context production`), y `netlify deploy --prod`.
 
 ## Despliegue
 
 ```bash
 netlify link           # una vez, al site alertas-afiliacion-md
+./netlify-claves.sh    # claves de Marfeel (y --acceso para cambiar usuario y contraseña del hub)
 netlify deploy --prod
 ```
+
+El site está en el equipo «Foodie» de Netlify (plan Free, 300 créditos al mes, periodo del 16 al 16). Cuando se agotan, Netlify sigue sirviendo el site y las funciones programadas, pero rechaza los deploys de producción con «Forbidden» hasta el siguiente periodo (o hasta añadir créditos).

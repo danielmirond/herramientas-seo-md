@@ -1,14 +1,23 @@
 {
   "name": "herramientas-seo-md",
   "version": "1.0.0",
-  "description": "Hub de herramientas SEO de Mundo Deportivo. Cada herramienta vive en herramientas/<nombre>; el site de Netlify sirve la portada y monta cada una en su ruta.",
+  "description": "Hub de herramientas SEO de Mundo Deportivo. Cada herramienta vive en herramientas/<nombre>; el site de Netlify sirve la portada y monta cada una en su ruta. Sin workspaces: con varios paquetes el CLI de Netlify pide elegir uno y pierde la raíz, así que las dependencias de todas las herramientas se declaran aquí.",
   "type": "module",
   "private": true,
-  "engines": { "node": ">=20" },
-  "workspaces": ["herramientas/*"],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "test": "npm test --workspaces --if-present",
+    "test": "node --no-warnings --test herramientas/*/test/*.test.js",
     "dev": "netlify dev --port 8899 --offline",
-    "deploy": "netlify deploy --prod"
+    "deploy": "netlify deploy --prod",
+    "claves": "./netlify-claves.sh"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.6.0",
+    "@netlify/blobs": "^8.2.0",
+    "cheerio": "^1.0.0",
+    "yaml": "^2.6.0",
+    "zod": "^4.6.7"
   }
 }

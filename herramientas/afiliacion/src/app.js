@@ -48,7 +48,7 @@ export async function handle(req, { cfg, db, runtime, log = console }) {
       const r = await runtime.startRun('api');
       return json({ started: !r.already, already: !!r.already }, 202);
     }
-    if (!authorized(req)) return text('Acceso restringido', 401, { 'www-authenticate': 'Basic realm="Alertas afiliacion"' });
+    if (!authorized(req)) return text('Acceso restringido', 401, { 'www-authenticate': 'Basic realm="Herramientas SEO MD"' });
     const user = process.env.PANEL_USER || 'panel';
     const stats = apiStats(db, runtime);
     const page = (title, active, body, flash) => html(V.layout({ title, active, body, stats, flash }));

@@ -3,14 +3,22 @@
   "configurations": [
     {
       "name": "alertas-afiliacion",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["start", "-w", "herramientas/afiliacion"],
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "--no-warnings",
+        "herramientas/afiliacion/src/server.js"
+      ],
       "port": 3000
     },
     {
       "name": "netlify-dev",
       "runtimeExecutable": "netlify",
-      "runtimeArgs": ["dev", "--port", "8899", "--offline"],
+      "runtimeArgs": [
+        "dev",
+        "--port",
+        "8899",
+        "--offline"
+      ],
       "port": 8899
     }
   ]

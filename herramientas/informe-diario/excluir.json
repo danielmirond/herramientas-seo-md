@@ -1,0 +1,73 @@
+{
+  "_nota": "Piezas que no son directos aunque su URL contenga «directo». Se identifican por el id numérico de la URL y solo se quitan de la sección Directos.",
+  "directos": [
+    {
+      "id": "1004249078",
+      "motivo": "Puigdemont / Rufián: noticia de actualidad, «lía en directo» en el slug"
+    },
+    {
+      "id": "1004247377",
+      "motivo": "La Séptima, en directo: cómo ver el canal en la TDT; pieza de servicio, no un directo"
+    },
+    {
+      "id": "1004249155",
+      "motivo": "Ada Colau / Rufián: noticia de actualidad, «zasca directo» en el slug"
+    },
+    {
+      "id": "1004249238",
+      "motivo": "Leclerc: declaraciones, «fui muy directo» en el slug"
+    },
+    {
+      "id": "1004249649",
+      "motivo": "RTVE confirma entrevista a Pedro Sánchez en directo: noticia de televisión, no un directo"
+    },
+    {
+      "id": "1004249862",
+      "motivo": "Dall'Igna, director general de Ducati: declaraciones, «director» en el slug"
+    },
+    {
+      "id": "1004250055",
+      "motivo": "Luis Pliego, director de Lecturas: noticia de televisión, «director» en el slug"
+    },
+    {
+      "id": "1004249910",
+      "motivo": "Policía empuja a una reportera de La Séptima: noticia de la huelga, «en directo» en el slug"
+    },
+    {
+      "id": "1004249759",
+      "motivo": "Piquetes cancelan un programa de RTVE: noticia de la huelga, «en directo» en el slug"
+    },
+    {
+      "id": "1004249766",
+      "motivo": "Alfredo Duro abandona El Chiringuito: noticia de televisión, «pleno directo» en el slug"
+    },
+    {
+      "id": "1004249953",
+      "motivo": "RTVE sin «Directo al grano»: noticia de televisión, nombre de programa en el slug"
+    },
+    {
+      "id": "1002431080",
+      "motivo": "Ricard Ustrell abandona el plató de Col·lapse: noticia de televisión de 2025, «percance directo» en el slug"
+    },
+    {
+      "id": "1004253996",
+      "motivo": "Previa del La Laguna Tenerife - Barça: «rival directo» en el slug, no es un directo"
+    },
+    {
+      "id": "1004252003",
+      "motivo": "Noticia del Atlético: «espió en directo» en el slug"
+    },
+    {
+      "id": "1004253425",
+      "motivo": "Promoción de Time Out Market: «vive en directo los partidos» en el slug, no es un directo"
+    },
+    {
+      "id": "1004255763",
+      "motivo": "Karmele en GH VIP: noticia de televisión, «en directo» en el slug"
+    },
+    {
+      "id": "1004255839",
+      "motivo": "Ofertas de Black Friday: artículo de ofertas (NewsArticle, no LiveBlogPosting) con «directo» en el slug"
+    }
+  ]
+}
