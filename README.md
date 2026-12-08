@@ -6,13 +6,15 @@ Hub de utilidades del equipo SEO de MD. Un solo site en Netlify (https://herrami
 |---|---|---|---|
 | [Alertas de afiliación](herramientas/afiliacion/README.md) | `/afiliacion/` | `herramientas/afiliacion` | activa |
 | [Informe diario de audiencia](herramientas/informe-diario/README.md) | `/informe-diario/` | `herramientas/informe-diario` | activa |
+| [Hoy interesa](herramientas/hoy-interesa/README.md) | `/hoy-interesa/` | `herramientas/hoy-interesa` | activa |
 
 ## Estructura
 
 ```
 public/                 portada del hub (estática)
 netlify/functions/      funciones de Netlify de todas las herramientas (panel, cron, revisar-background → afiliación;
-                        informe-panel, informe-cron, informe-capturar-background → informe diario)
+                        informe-panel, informe-cron, informe-capturar-background → informe diario; hoy-interesa-panel)
+herramientas/comun/     código compartido por las herramientas (acceso.mjs: la autenticación básica común)
 netlify.toml            redirects: una ruta por herramienta
 netlify-claves.sh       copia a Netlify las claves (Marfeel; con --acceso, usuario y contraseña del hub) sin imprimirlas
 herramientas/<nombre>/  cada herramienta, con su README, tests, config y scripts de línea de comandos
@@ -26,7 +28,7 @@ Las dependencias de todas las herramientas se declaran en el `package.json` de l
 2. Si tiene parte servidor, añade sus funciones en `netlify/functions/` (prefijo del nombre de la herramienta si hay varias) importando desde `../../herramientas/<nombre>/src/…`. Si lee ficheros en tiempo de ejecución, decláralos en `included_files`.
 3. Añade en `netlify.toml` el redirect de `/<nombre>/*` a su función y, si el panel genera enlaces, móntalo con su ruta base (ver `setBase` en afiliación).
 4. Añade la tarjeta en `public/index.html`.
-5. Acceso: reutiliza `PANEL_USER` / `PANEL_PASS` y el realm `Herramientas SEO MD` (ver `lib/acceso.mjs` del informe o `authorized` en afiliación); no inventes otras claves.
+5. Acceso: importa `herramientas/comun/acceso.mjs` (`autorizado`, `denegado`), que usa `PANEL_USER` / `PANEL_PASS` y el realm `Herramientas SEO MD`; no inventes otras claves.
 6. Variables de entorno: `netlify env:set NOMBRE valor` (secretos con `--secret --context production`), y `netlify deploy --prod`.
 
 ## Despliegue

@@ -4,6 +4,7 @@
 #                          cron (programada, cada 3 horas a y 20) → revisar-background (rastreo y Blobs)
 #   /informe-diario/*      informe diario de audiencia: función «informe-panel»
 #                          informe-cron (programada, 08:30 Madrid) → informe-capturar-background (Marfeel y Blobs)
+#   /hoy-interesa/*        propuesta para el módulo «Hoy interesa»: función «hoy-interesa-panel» (Trends × sitemap; caché 10 min en Blobs)
 # Todas las herramientas piden el mismo usuario y contraseña (auth básica PANEL_USER / PANEL_PASS).
 # Variables en Netlify: PANEL_USER, PANEL_PASS, RUN_TOKEN, RULES_FILE, TEAMS_WEBHOOK_URL, PANEL_PUBLIC_URL (afiliación);
 # MARFEEL_EMAIL, MARFEEL_PASSWORD (informe diario). Las copia netlify-claves.sh.
@@ -44,4 +45,15 @@
 [[redirects]]
   from = "/informe-diario/*"
   to = "/.netlify/functions/informe-panel"
+  status = 200
+
+# --- Hoy interesa ---
+[[redirects]]
+  from = "/hoy-interesa"
+  to = "/.netlify/functions/hoy-interesa-panel"
+  status = 200
+
+[[redirects]]
+  from = "/hoy-interesa/*"
+  to = "/.netlify/functions/hoy-interesa-panel"
   status = 200

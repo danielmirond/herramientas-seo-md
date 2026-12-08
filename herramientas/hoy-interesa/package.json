@@ -1,0 +1,10 @@
+{
+  "name": "hoy-interesa",
+  "private": true,
+  "type": "module",
+  "description": "Propuesta diaria de entradas para el módulo «Hoy interesa» de la cabecera de MD: tendencias de Google España y de X cruzadas con las piezas publicadas. Web en el hub: /hoy-interesa/. Las dependencias se instalan desde la raíz del hub.",
+  "scripts": {
+    "propuesta": "node cli.mjs",
+    "test": "node --no-warnings --test test/*.test.js"
+  }
+}
