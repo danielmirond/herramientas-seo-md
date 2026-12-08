@@ -1,6 +1,6 @@
 # Herramientas SEO · Mundo Deportivo
 
-Hub de utilidades del equipo SEO de MD. Un solo site en Netlify (https://alertas-afiliacion-md.netlify.app) sirve la portada con la lista de herramientas y monta cada una en su ruta. Todas piden el mismo usuario y contraseña (`PANEL_USER` / `PANEL_PASS`, auth básica con el mismo «realm», así el navegador los reutiliza al pasar de una a otra).
+Hub de utilidades del equipo SEO de MD. Un solo site en Netlify (https://herramientas-seo-md.netlify.app) sirve la portada con la lista de herramientas y monta cada una en su ruta. Todas piden el mismo usuario y contraseña (`PANEL_USER` / `PANEL_PASS`, auth básica con el mismo «realm», así el navegador los reutiliza al pasar de una a otra).
 
 | Herramienta | Ruta | Carpeta | Estado |
 |---|---|---|---|
@@ -32,9 +32,10 @@ Las dependencias de todas las herramientas se declaran en el `package.json` de l
 ## Despliegue
 
 ```bash
-netlify link           # una vez, al site alertas-afiliacion-md
+netlify switch         # cuenta dmiron.md (equipo «MD»); la personal es la de los otros proyectos
+netlify link           # una vez, al site herramientas-seo-md
 ./netlify-claves.sh    # claves de Marfeel (y --acceso para cambiar usuario y contraseña del hub)
 netlify deploy --prod
 ```
 
-El site está en el equipo «Foodie» de Netlify (plan Free, 300 créditos al mes, periodo del 16 al 16). Cuando se agotan, Netlify sigue sirviendo el site y las funciones programadas, pero rechaza los deploys de producción con «Forbidden» hasta el siguiente periodo (o hasta añadir créditos).
+El site `herramientas-seo-md` está en el equipo «MD» de Netlify (cuenta dmiron.md, plan Free, 300 créditos al mes, periodo del 11 al 11). Cuando se agotan, Netlify sigue sirviendo el site y las funciones programadas, pero rechaza los deploys de producción con «Forbidden» hasta el siguiente periodo (o hasta añadir créditos). Por eso la revisión de afiliación va cada 3 horas y no cada hora. El site anterior, `alertas-afiliacion-md` (equipo Foodie), y el del informe antiguo, `informe-diario-md`, se apagan cuando este esté publicado.

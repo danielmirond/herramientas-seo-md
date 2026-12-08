@@ -1,7 +1,7 @@
 # Hub de herramientas SEO de Mundo Deportivo en Netlify.
 #   /                      portada estática (public/index.html) con la lista de herramientas
 #   /afiliacion/*          monitor de afiliación: función «panel»
-#                          cron (programada, cada hora a y 20) → revisar-background (rastreo y Blobs)
+#                          cron (programada, cada 3 horas a y 20) → revisar-background (rastreo y Blobs)
 #   /informe-diario/*      informe diario de audiencia: función «informe-panel»
 #                          informe-cron (programada, 08:30 Madrid) → informe-capturar-background (Marfeel y Blobs)
 # Todas las herramientas piden el mismo usuario y contraseña (auth básica PANEL_USER / PANEL_PASS).

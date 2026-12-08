@@ -59,7 +59,7 @@ Variables de entorno en Netlify: `MARFEEL_EMAIL`, `MARFEEL_PASSWORD` (las copia 
 
 ```bash
 npm run dev                                   # desde la raíz del hub: http://localhost:8899/informe-diario/ (claves de prueba en el .env raíz)
-PANEL_USER=… PANEL_PASS=… node subir.mjs https://alertas-afiliacion-md.netlify.app   # sube al archivo de la web los días capturados en local (data/)
+PANEL_USER=… PANEL_PASS=… node subir.mjs https://herramientas-seo-md.netlify.app   # sube al archivo de la web los días capturados en local (data/)
 ```
 
 - El informe se renderiza en cada visita a partir de los datos guardados, así que un cambio en `lib/informe.mjs` o una exclusión de directos se aplica a todos los días sin volver a capturar.

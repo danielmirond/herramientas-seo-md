@@ -59,7 +59,7 @@ docker run -d -p 3000:3000 --env-file .env \
 
 ### Netlify (sin servidor)
 
-En el hub `herramientas-seo-md` el panel va montado en `/afiliacion/` (la función fija la ruta base con `setBase`; en el servidor Node se controla con `BASE_PATH`). El mismo código corre en Netlify Functions con el estado en Netlify Blobs: la función `panel` sirve página y API, `cron` (programada, cada hora a y 20) encola la revisión en `revisar-background` (hasta 15 min). Requiere un plan con funciones en segundo plano.
+En el hub `herramientas-seo-md` el panel va montado en `/afiliacion/` (la función fija la ruta base con `setBase`; en el servidor Node se controla con `BASE_PATH`). El mismo código corre en Netlify Functions con el estado en Netlify Blobs: la función `panel` sirve página y API, `cron` (programada, cada 3 horas a y 20; era cada hora, se bajó por el consumo de créditos de Netlify) encola la revisión en `revisar-background` (hasta 15 min). Requiere un plan con funciones en segundo plano.
 
 ```bash
 netlify link                     # o netlify sites:create
