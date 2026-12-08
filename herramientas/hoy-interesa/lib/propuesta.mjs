@@ -3,7 +3,7 @@
 import { trendsEspana } from "../../informe-diario/lib/trends.mjs";
 import { tendenciasXConFuente } from "../../informe-diario/lib/trends-x.mjs";
 import { piezasRecientes } from "./sitemap.mjs";
-import { cabeceraActual } from "./cabecera.mjs";
+import { cabeceraActual, PORTADA } from "./cabecera.mjs";
 import { emparejar, enCabecera, etiqueta } from "./emparejar.mjs";
 
 /**
@@ -13,12 +13,13 @@ import { emparejar, enCabecera, etiqueta } from "./emparejar.mjs";
 export async function propuesta({ horas = 12, piezasHoras = 48, conX = true } = {}) {
   const avisos = [];
   const seguro = (p, nombre, vacio) => p.catch((e) => { avisos.push(`${nombre}: ${String(e?.message || e).slice(0, 160)}`); return vacio; });
-  const [tendencias, piezas, cabecera, x] = await Promise.all([
+  const [tendencias, piezas, x] = await Promise.all([
     seguro(trendsEspana("ES", horas), "Google Trends", []),
     seguro(piezasRecientes(piezasHoras), "Sitemap de MD", []),
-    seguro(cabeceraActual(), "Cabecera de MD", []),
     conX ? seguro(tendenciasXConFuente(horas), "Tendencias de X", { terminos: [] }) : { terminos: [] },
   ]);
+  // El módulo se lee de la portada; si no lo trae, de las dos piezas más recientes (sale en todas las páginas).
+  const cabecera = await seguro(cabeceraActual([PORTADA, ...piezas.slice(0, 2).map((p) => p.url)]), "Cabecera de MD", []);
   const ahora = Date.now();
   const google = emparejar(tendencias, piezas, { ahora }).map((t) => ({ ...t, en_cabecera: enCabecera(t, cabecera) }));
   const enX = emparejar((x.terminos || []).slice(0, 30).map((t) => ({ termino: t.termino, tuits: t.tuits, horas_arriba: t.horas })), piezas, { ahora })
